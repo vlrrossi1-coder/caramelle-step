@@ -79,6 +79,11 @@ for (const f of ['caratteri-fredoka.css', 'caratteri-nunito.css']) {
 }
 
 console.log('');
+check('esiste il registro dei dati', existsSync(resolve('dati.js')));
+check('la pagina carica i dati', leggi('index.html').indexOf('dati.js') >= 0);
+check('il registro salva in locale', leggi('dati.js').indexOf('localStorage') >= 0);
+check('i dati si possono esportare', leggi('dati.js').indexOf('esporta') >= 0);
+
 console.log('----------------------------------------');
 console.log(pass + ' passati, ' + fail + ' falliti');
 process.exit(fail ? 1 : 0);

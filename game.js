@@ -7,6 +7,7 @@
   var CFG = window.GAME_CONFIG;
   var E = window.MatchEngine;
   var S = window.Suono;
+  var DATI = window.Dati || { registra: function () {}, riassunto: function () { return {}; }, esporta: function () { return '{}'; } };
   var L = window.Livelli;
 
   var ROWS = CFG.righe;
@@ -68,6 +69,12 @@
   var statsPannello = document.getElementById('statistiche');
   var statRighe = document.getElementById('stat-righe');
   var statMedaglie = document.getElementById('stat-medaglie');
+  var datiRighe = document.getElementById('dati-righe');
+  var btnSfida = document.getElementById('btn-sfida');
+  var sfidaSerieEl = document.getElementById('sfida-serie');
+  var tutorialEl = document.getElementById('tutorial');
+  var tutorialOk = document.getElementById('tutorial-ok');
+  var btnDati = document.getElementById('btn-dati');
   var btnStat = document.getElementById('btn-stat');
   var btnStatChiudi = document.getElementById('btn-stat-chiudi');
 
@@ -82,6 +89,7 @@
   var raccolti = 0;
   var punti = 0;
   var mosse = 0;
+  var inSfida = false;
 
   var cellSize = 56;
   var busy = false;
@@ -317,7 +325,8 @@
 
   /* ---------------------------------------------------------------- livelli */
 
-  function iniziaLivello(n) {
+  function iniziaLivello(n, opzioni) {
+    inSfida = !!(opzioni && opzioni.sfida);
     n = Math.max(1, Math.min(L.TOTALE, Math.round(n)));
     livello = L.genera(n);
     punti = 0;
@@ -334,7 +343,9 @@
     overlay.hidden = true;
     _ultimoObiettivo = '';
 
+    DATI.registra('partita', { livello: n });
     mostraSchermata('gioco');
+    mostraTutorial();
     layout();
     renderAll(null, true);
     aggiornaHud();
@@ -486,6 +497,7 @@
         setTimeout(function () { nodo.classList.remove('is-reject'); }, 360);
       });
       S.rifiuto();
+      vibra([18, 40, 18]);
       await wait(240);
       busy = false;
       return;
@@ -569,6 +581,83 @@
     overlay.hidden = false;
   }
 
+  DATI.registra('avvio');
+
+  /* ------------------------------------------------------------- sfida e serie */
+
+  function giornoChiave() {
+    var d = new Date();
+    return d.getFullYear() + '-' +
+      String(d.getMonth() + 1).padStart(2, '0') + '-' +
+      String(d.getDate()).padStart(2, '0');
+  }
+
+  function ieriChiave() {
+    var d = new Date();
+    d.setDate(d.getDate() - 1);
+    return d.getFullYear() + '-' +
+      String(d.getMonth() + 1).padStart(2, '0') + '-' +
+      String(d.getDate()).padStart(2, '0');
+  }
+
+  function numeroDelGiorno() {
+    var d = new Date();
+    var giorni = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+    return giorni;
+  }
+
+  /* Il livello della sfida è lo stesso per tutti oggi, e sta dentro i livelli
+   * che hai già sbloccato: così non è mai impossibile. */
+  function livelloDellaSfida() {
+    var quanti = Math.max(1, Math.min(L.TOTALE, progresso.sbloccato));
+    return 1 + (numeroDelGiorno() * 37) % quanti;
+  }
+
+  function serieAttuale() {
+    var s = progresso.serie || {};
+    return typeof s.giorni === 'number' ? s.giorni : 0;
+  }
+
+  function segnaSfida() {
+    var oggi = giornoChiave();
+    var s = progresso.serie || { ultimo: '', giorni: 0 };
+    if (s.ultimo === oggi) { return serieAttuale(); }
+    s.giorni = s.ultimo === ieriChiave() ? (s.giorni || 0) + 1 : 1;
+    s.ultimo = oggi;
+    progresso.serie = s;
+    salva();
+    aggiornaSfida();
+    return s.giorni;
+  }
+
+  function aggiornaSfida() {
+    if (!btnSfida) { return; }
+    var st = progresso.serie || {};
+    sfidaSerieEl.textContent = 'serie ' + (st.ultimo === giornoChiave() ? (st.giorni || 0) : 0) +
+      ' · livello ' + livelloDellaSfida();
+  }
+
+  function vibra(quanto) {
+    if (!navigator.vibrate) { return; }
+    try {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
+      navigator.vibrate(quanto);
+    } catch (e) { /* niente vibrazione, pazienza */ }
+  }
+
+  function mostraTutorial() {
+    if (!tutorialEl || progresso.visto) { return; }
+    tutorialEl.hidden = false;
+  }
+
+  function chiudiTutorial() {
+    if (!tutorialEl) { return; }
+    tutorialEl.hidden = true;
+    progresso.visto = true;
+    salva();
+    S.tasto();
+  }
+
   function vittoria() {
     var bonus = Math.max(0, mosse) * BONUS_MOSSA;
     punti += bonus;
@@ -580,6 +669,12 @@
 
     stats.partite++;
     stats.vinte++;
+    DATI.registra('fine', { vinto: true, livello: n, punti: punti, mosse: mosse });
+    if (inSfida) {
+      var serie = segnaSfida();
+      setTimeout(function () { toast('Sfida di oggi: serie ' + serie, true); }, 520);
+    }
+    vibra(35);
     stats.stelle = contaStelle();
     controllaMedaglie();
     salva();
@@ -614,6 +709,12 @@
 
   function sconfitta() {
     stats.partite++;
+    DATI.registra('fine', {
+      vinto: false,
+      livello: livello ? livello.numero : 0,
+      punti: punti,
+      mosse: 0
+    });
     salva();
     S.beep(320, 0.18, 'sine', 0.05);
     setTimeout(function () { S.beep(240, 0.22, 'sine', 0.05); }, 170);
@@ -684,6 +785,21 @@
       ['Prove superate', stats.prove],
       ['Vignette viste', stats.tavole]
     ];
+    var n = DATI.riassunto();
+    if (datiRighe) {
+      var numeri = [
+        ['Partite avviate', n.partite || 0],
+        ['Portate a termine', n.finite || 0],
+        ['Vinte', (n.vintePc || 0) + '%'],
+        ['Abbandonate', n.abbandoni || 0],
+        ['Durata media', (n.durataMedia || 0) + ' s'],
+        ['Livello più giocato', n.livelloPiuGiocato || '-']
+      ];
+      datiRighe.innerHTML = numeri.map(function (r) {
+        return '<div class="stat-riga"><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>';
+      }).join('');
+    }
+
     statRighe.innerHTML = righe.map(function (r) {
       return '<div class="stat-riga"><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>';
     }).join('');
@@ -736,6 +852,8 @@
     dati.prossimaProva = prossimaProva;
     dati.stats = stats;
     dati.medaglie = medagliePrese;
+    dati.serie = progresso.serie || null;
+    dati.visto = !!progresso.visto;
     if (extra && extra.hintVisto) { dati.hintVisto = true; }
     try { localStorage.setItem(SALVATAGGIO, JSON.stringify(dati)); } catch (e) { /* niente */ }
   }
@@ -961,6 +1079,7 @@
     tappa = L.pagina(progresso.sbloccato);
     mostraSchermata('mappa');
     disegnaMappa();
+    aggiornaSfida();
   }
 
   /* ---------------------------------------------------------------- input */
@@ -1178,6 +1297,19 @@
    * console del browser. È in sola lettura: non modifica la partita.
    * ------------------------------------------------------------------- */
 
+  function scaricaDati(testo) {
+    try {
+      var blob = new Blob([testo], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'caramelle-dati.json';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      toast('Dati scaricati');
+    } catch (e) { toast('Non riesco a esportare'); }
+  }
+
   window.__dolcetti = {
     board: function () {
       return board.map(function (riga) {
@@ -1192,6 +1324,16 @@
         ? { r: trascina.r, c: trascina.c, asse: trascina.asse, vicino: !!trascina.vicino }
         : null;
     },
+    dati: function () { return DATI.riassunto(); },
+    sfida: function () {
+      return {
+        livello: livelloDellaSfida(),
+        serie: serieAttuale(),
+        oggi: giornoChiave()
+      };
+    },
+    tutorial: function () { return !!(tutorialEl && !tutorialEl.hidden); },
+    eventi: function () { return DATI.elenco().length; },
     stato: function () {
       var rect = boardEl.getBoundingClientRect();
       return {
@@ -1276,8 +1418,37 @@
     }, dati.stats || {});
     stats.stelle = contaStelle();
     medagliePrese = dati.medaglie || {};
+    progresso.serie = dati.serie || null;
+    progresso.visto = !!dati.visto;
 
     if (btnStat) { btnStat.addEventListener('click', apriStatistiche); }
+
+    if (btnSfida) {
+      btnSfida.addEventListener('click', function () {
+        S.tasto();
+        iniziaLivello(livelloDellaSfida(), { sfida: true });
+      });
+      aggiornaSfida();
+    }
+
+    if (tutorialOk) { tutorialOk.addEventListener('click', chiudiTutorial); }
+
+    if (btnDati) {
+      btnDati.addEventListener('click', function () {
+        S.tasto();
+        var testo = DATI.esporta();
+        var fatto = function () {
+          btnDati.textContent = 'Copiato';
+          toast('Dati copiati');
+          setTimeout(function () { btnDati.textContent = 'Copia i dati'; }, 1800);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(testo).then(fatto, function () { scaricaDati(testo); });
+        } else {
+          scaricaDati(testo);
+        }
+      });
+    }
     if (btnStatChiudi) { btnStatChiudi.addEventListener('click', function () { S.tasto(); chiudiStatistiche(); }); }
     if (statsPannello) {
       statsPannello.addEventListener('click', function (ev) {

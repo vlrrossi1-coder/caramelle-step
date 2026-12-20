@@ -107,6 +107,13 @@ await evalIn('window.__dolcetti.vai(12)');
 await attesa(900);
 await scatta('partita');
 
+/* 2a. il tutorial del primo avvio */
+if (await evalIn('window.__dolcetti.tutorial ? window.__dolcetti.tutorial() : false')) {
+  await scatta('tutorial');
+  await evalIn("document.getElementById('tutorial-ok').click()");
+  await attesa(300);
+}
+
 /* 2b. un dolcetto a metà strada: si deve vedere staccato dal tabellone */
 const stDrag = await evalIn('window.__dolcetti.stato()');
 const dx0 = stDrag.x + 4.5 * stDrag.cella;

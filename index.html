@@ -51,6 +51,11 @@
     <button class="tappa__freccia" id="tappa-next" type="button" aria-label="Tappa successiva">›</button>
   </div>
 
+  <button class="sfida" id="btn-sfida" type="button">
+    <span class="sfida__etichetta">Sfida di oggi</span>
+    <span class="sfida__serie" id="sfida-serie">serie 0</span>
+  </button>
+
   <div class="capitoli" id="capitoli-fila" aria-label="Capitoli del gioco"></div>
 
   <main class="mappa">
@@ -137,6 +142,18 @@
   </div>
 </div>
 
+<div class="tutorial" id="tutorial" hidden>
+  <div class="tutorial__box" role="dialog" aria-modal="true" aria-labelledby="tutorial-titolo">
+    <h2 class="tutorial__titolo" id="tutorial-titolo">Come si gioca</h2>
+    <ol class="tutorial__lista">
+      <li><strong>Prendi</strong> una caramella e trascinala verso la vicina.</li>
+      <li><strong>Tre in fila</strong> spariscono: quattro fanno una striscia, cinque una bomba.</li>
+      <li>Le mosse sono contate: guarda l'obiettivo in alto prima di toccare.</li>
+    </ol>
+    <button class="btn btn--primario" id="tutorial-ok" type="button">Ho capito</button>
+  </div>
+</div>
+
 <div class="pannello" id="statistiche" hidden>
   <div class="pannello__box" role="dialog" aria-modal="true" aria-labelledby="stat-titolo">
     <div class="pannello__testa">
@@ -144,6 +161,9 @@
       <button class="pannello__x" id="btn-stat-chiudi" type="button" aria-label="Chiudi">×</button>
     </div>
     <dl class="stat-righe" id="stat-righe"></dl>
+    <h3 class="stat-sotto">Numeri del gioco</h3>
+    <dl class="stat-righe" id="dati-righe"></dl>
+    <button class="btn btn--dati" id="btn-dati" type="button">Copia i dati</button>
     <h3 class="stat-sotto">Medaglie</h3>
     <div class="stat-medaglie" id="stat-medaglie"></div>
   </div>
@@ -171,6 +191,7 @@
 
 <script src="config.js"></script>
 <script src="suono.js"></script>
+<script src="dati.js"></script>
 <script src="engine.js"></script>
 <script src="livelli.js"></script>
 <script src="prova.js"></script>

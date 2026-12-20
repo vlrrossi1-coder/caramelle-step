@@ -192,6 +192,13 @@ async function main() {
   await attesa(700);
 
   let st = await evalIn('window.__dolcetti.stato()');
+  check('al primo avvio arriva il tutorial',
+    (await evalIn('window.__dolcetti.tutorial()')) === true);
+  await evalIn("document.getElementById('tutorial-ok').click()");
+  await attesa(220);
+  check('il tutorial si chiude e non torna',
+    (await evalIn('window.__dolcetti.tutorial()')) === false);
+
   check('si passa alla schermata di gioco', st.schermata === 'gioco' && st.livello === 1);
   check('il livello 1 è a punti', st.obiettivo === 'punti', st.obiettivo);
   check('il tabellone è pieno (81 dolcetti)', st.occupate === 81, st.occupate);
@@ -555,6 +562,37 @@ async function main() {
     (await evalIn('window.__dolcetti.stato()')).schermata === 'mappa');
 
   await evalIn('window.Livelli.genera = window.__forseOrig; true');
+
+  console.log('\n== sfida del giorno e numeri ==');
+  await evalIn('window.__dolcetti.riavvia()');
+  await attesa(400);
+  await evalIn('window.__dolcetti.vai && 0');
+  const sf = await evalIn('window.__dolcetti.sfida()');
+  check('la sfida del giorno ha un livello', sf.livello >= 1 && sf.livello <= 1000, sf.livello);
+  check('la sfida ha una serie', typeof sf.serie === 'number', sf.serie);
+  check('la riga della sfida è in mappa',
+    (await evalIn('document.querySelectorAll("#btn-sfida").length')) === 1);
+  await evalIn("document.getElementById('btn-sfida').click()");
+  await attesa(700);
+  const stSf = await evalIn('window.__dolcetti.stato()');
+  check('toccando la sfida parte il livello giusto', stSf.livello === sf.livello,
+    stSf.livello + ' vs ' + sf.livello);
+
+  console.log('\n== numeri del gioco ==');
+  const nn = await evalIn('window.__dolcetti.dati()');
+  check('le partite avviate sono contate', nn.partite >= 1, nn.partite);
+  check('gli eventi si accumulano', (await evalIn('window.__dolcetti.eventi()')) > 3);
+  await evalIn('document.getElementById("btn-mappa").click()');
+  await attesa(400);
+  await evalIn('document.getElementById("btn-stat").click()');
+  await attesa(400);
+  check('il quaderno mostra i numeri del gioco',
+    (await evalIn('document.querySelectorAll("#dati-righe .stat-riga").length')) === 6);
+  check('c e il tasto per copiare i dati',
+    (await evalIn('document.querySelectorAll("#btn-dati").length')) === 1);
+  check('la durata media è un numero', nn.durataMedia >= 0, nn.durataMedia);
+  await evalIn('document.getElementById("btn-stat-chiudi").click()');
+  await attesa(300);
 
   console.log('\n== errori in pagina ==');
   const errori = s.eventi.filter((e) =>

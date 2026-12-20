@@ -59,6 +59,13 @@ con qualcuno che non sei tu.
 | 2 | Soglie dei barattoli misurate con `test/bilancio.js` | ✅ fatto (0 → 9 900 punti, ~31 sessioni) |
 | 3 | Barattolo della settimana, con conto alla rovescia | ✅ fatto |
 
+## Il secondo giro
+
+La roadmap successiva, quella che porta il gioco verso l'AAA, sta in
+[roadmap-2-aaa.md](roadmap-2-aaa.md). Le prime quattro voci sono fatte:
+dati di gioco in locale con export, sfida del giorno con serie, vibrazione che
+rispetta "riduci movimento", tutorial di primo avvio.
+
 ## Cosa non posso fare da qui
 
 - **Dipinti a mano** per i 12 barattoli e gli sfondi: serve un illustratore.

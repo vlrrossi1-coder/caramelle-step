@@ -31,6 +31,10 @@ per chi preferisce così.
 - Cinque in fila, o una forma a L, creano una **bomba** che apre un'area 3×3.
 - Le combo che si incatenano valgono sempre di più.
 
+**Sfida di oggi.** Un livello al giorno, uguale per tutti, scelto fra quelli
+che hai già sbloccato. Se la vinci la serie sale: due giorni di fila fanno 2,
+saltare un giorno riporta a 1.
+
 **Capitoli.** Dieci tappe da dieci livelli, ognuna col suo nome e il suo colore.
 La fila di medagliette sotto il titolo dice a che punto sei: spenta se il
 capitolo è ancora lontano, accesa quando lo cominci, piena con la spunta quando
@@ -190,10 +194,10 @@ Il gioco è pensato per il telefono: si apre a schermo pieno, si gioca col dito.
 ```bash
 node test/engine.test.js   # 24 test sul motore del match-3
 node test/livelli.test.js  # 22 test sui 1000 livelli generati
-node test/drive.mjs        # 75 test veri in Chrome: trascinamento, clic, mappa,
+node test/drive.mjs        # 86 test veri in Chrome: trascinamento, clic, mappa,
                            # obiettivi, banco di prova, vignette, statistiche
 node test/pwa.test.js      # 24 test su manifest, service worker e icone
-node test/shots.mjs        # scatta 8 schermate del gioco per guardarlo
+node test/shots.mjs        # scatta 9 schermate del gioco per guardarlo
 node test/calibra.js       # simula centinaia di partite e misura la difficoltà
 ```
 
