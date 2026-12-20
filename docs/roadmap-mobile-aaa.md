@@ -283,30 +283,39 @@ Il gioco che abbiamo già in casa non è da buttare: è l'infrastruttura.
 
 ## 11. Stato di avanzamento (aggiornato)
 
+Tutto ciò che si può fare in codice è fatto e online:
+<https://vlrrossi1-coder.github.io/caramelle-step/marmellata/>
+
 | Fase | Cosa | Stato |
 |---|---|---|
 | F0 prototipo | core loop, fisica soffice, fusioni, sconfitta | ✅ fatto e online |
-| F0 feel | molle per gelatina, schiacciamento sugli urti, suoni generati, hit-stop sulle catene | ✅ fatto (audio provvisorio) |
-| F0 clip | ultimi 12 secondi esportabili in `.webm` | ✅ fatto, in versione grezza |
-| F1 meta | 12 barattoli, 3 migliorie a 3 livelli, 3 missioni, monete, salvataggi | ✅ fatto (arte in CSS, non dipinta) |
+| F0 feel | molle per gelatina, schiacciamento sugli urti, hit-stop sulle catene | ✅ fatto |
+| F0 clip | ultimi 12 secondi esportabili in `.webm` | ✅ fatto, versione grezza |
+| F1 meta | 12 barattoli, 3 migliorie a 3 livelli, 3 missioni, monete, salvataggi | ✅ fatto |
+| F1 arte | 12 vasetti illustrati in SVG generati da seme + vetrina del prossimo barattolo | ✅ fatto in codice (versione procedurale) |
+| F1 audio | due voci sintetizzate, rumore filtrato sugli urti, suoni di moneta e fusioni | ✅ fatto in codice (materico, non registrato) |
 | F1 sfida | seme del giorno condiviso, record locale | ✅ fatto (manca la classifica online) |
 | F1 PWA | manifest, service worker, icona | ✅ fatto |
-| F1 arte | illustrazioni dipinte, sfondi, personaggi | ⛔ richiede un illustratore |
-| F1 audio | registrazioni reali (gelatina, vetro, cucchiai) | ⛔ richiede un sound designer |
-| F1 playable ad | versione da 15 secondi per la pubblicità | 🔶 il gioco è già web: si ritaglia |
-| F2 soft launch | analytics, remote config, 6 lingue, 40 dispositivi | ⛔ richiede infrastruttura e QA |
+| F1 playable ad | `playable.html`: 15 secondi, riusa il motore, CTA finale | ✅ fatto |
+| F2 analytics | schermata dati: avvii, partite, rigiocate, acquisti, clip, durata, punteggio | ✅ fatto in locale (JSON esportabile) |
+| F2 test 20 persone | `prova.html`: legge i dati, chiede voglia di rigiocare, feel, chiarezza | ✅ pronto da mandare |
+| F1 dipinti a mano | illustrazioni dipinte, sfondi stagionali, personaggi | ⛔ richiede un illustratore |
+| F1 audio in studio | gelatina vera, vetro, cucchiai | ⛔ richiede un sound designer |
+| F2 soft launch | remote config, 6 lingue, 40 dispositivi, analytics su server | ⛔ richiede infrastruttura e QA |
 | F3 scale | UA, stagioni, creator | ⛔ richiede budget |
 
-**Gate F0.** Il prototipo è pronto per il test con 20 persone. Serve misurare:
-quanti chiedono un'altra partita senza invito (soglia 60%), quante partite a
-testa nella prima sessione, dove si arrendono.
+**Gate F0.** Il test con 20 persone si può fare adesso: si manda il link di
+`prova.html`, che a fine sessione tira fuori i numeri veri (partite, rigiocate,
+durata) insieme alle risposte. La soglia resta **"one more run" ≥ 60%**.
 
-**Cosa il codice già permette di misurare**: partite, fusioni, catene massime,
-punteggi, monete, missioni, barattoli sbloccati, tempo per partita (aggiungendo
-un timer). Manca solo l'invio a un server: per i 20 tester basta un foglio.
+**Cosa il codice misura da solo**: avvii, partite, partite finite, rigiocate,
+acquisti, clip salvate, durata media, punteggio mediano. Nella schermata dati
+c'è il pulsante che copia o scarica il JSON; `prova.html` lo impacchetta con il
+questionario. Per i 20 tester basta questo, senza server.
 
-**Il prossimo passo umano**, in ordine: 20 tester con il link, poi 3 storyboard
-di clip, poi un illustratore per i 12 barattoli.
+**Il prossimo passo umano**, in ordine: mandare il link a 20 persone, guardare
+dove si arrendono, poi 3 storyboard di clip, poi un illustratore per alzare il
+tetto dell'arte.
 
 ## Fonti
 

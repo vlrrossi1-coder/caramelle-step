@@ -44,6 +44,16 @@
   <h2 class="sotto-titolo">Missioni</h2>
   <ul class="missioni" id="missioni-lista"></ul>
 
+  <section class="vetrina" id="home-vetrina" hidden>
+    <span class="vetrina__arte" id="vetrina-arte"></span>
+    <div class="vetrina__testo">
+      <span class="vetrina__etichetta">in arrivo</span>
+      <strong class="vetrina__nome" id="vetrina-nome"></strong>
+      <span class="vetrina__numeri" id="vetrina-numeri"></span>
+      <span class="vetrina__barra"><i id="vetrina-barra"></i></span>
+    </div>
+  </section>
+
   <section class="aiuto">
     <h2 class="sotto-titolo">Come si gioca</h2>
     <ol>
@@ -53,7 +63,9 @@
     </ol>
   </section>
 
-  <p class="piede-nota">Stesso seme del giorno per tutti: chi gioca oggi fa la tua stessa partita.</p>
+  <p class="piede-nota">Stesso seme del giorno per tutti: chi gioca oggi fa la tua stessa partita.
+    <button class="link-dati" id="home-dati" type="button">dati del test</button>
+  </p>
 </section>
 
 <!-- ================================ GIOCO ================================ -->
@@ -109,6 +121,26 @@
   <p class="piede-nota">Ogni partita dà monete: più punti fai e più fusioni incateni, più ne guadagni.</p>
 </section>
 
+<!-- ================================= DATI =============================== -->
+<section class="schermata" id="schermata-dati" hidden>
+  <header class="testata">
+    <div>
+      <h1 class="titolo titolo--piccolo">Dati del test</h1>
+      <p class="sottotitolo">Quello che serve per il gate: quante partite, se si rigioca, dove si smette.</p>
+    </div>
+    <button class="tondo" id="dati-indietro" type="button">Indietro</button>
+  </header>
+
+  <div class="dati-righe" id="dati-righe"></div>
+
+  <textarea class="dati-testo" id="dati-testo" readonly aria-label="Dati esportabili"></textarea>
+
+  <div class="home__riga">
+    <button class="bottone" id="dati-scarica" type="button">Scarica JSON</button>
+    <button class="bottone" id="dati-azzera" type="button">Azzera</button>
+  </div>
+</section>
+
 <!-- ================================= FINE =============================== -->
 <div class="fine" id="fine" hidden>
   <div class="fine__scheda" role="dialog" aria-modal="true" aria-labelledby="fine-titolo">
@@ -126,6 +158,8 @@
 </div>
 
 <script src="motore.js"></script>
+<script src="barattoli.js"></script>
+<script src="dati.js"></script>
 <script src="meta.js"></script>
 <script src="gioco.js"></script>
 </body>

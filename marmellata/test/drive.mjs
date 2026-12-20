@@ -220,6 +220,40 @@ const clip = await evalIn('window.__marmellata.clip()');
 check('la clip è supportata da questo browser', clip.supportata === true);
 check('la registrazione è attiva', clip.attiva === true || clip.pezzi >= 0);
 
+console.log('\n== dati del test ==');
+const dati = await evalIn('window.__marmellata.dati()');
+check('gli avvii sono contati', dati.avvii >= 1, dati.avvii);
+check('le partite sono contate', dati.partite >= 1, dati.partite);
+check('le partite finite sono contate', dati.finite >= 1, dati.finite);
+check('la durata media ha senso', dati.durataMedia >= 0, dati.durataMedia);
+const nEventi = await evalIn('window.__marmellata.eventi()');
+check('gli eventi si accumulano', nEventi >= 5, nEventi);
+
+await evalIn("document.getElementById('home-dati').click()");
+await attesa(400);
+check('la schermata dati si apre',
+  (await evalIn('window.__marmellata.schermata()')) === 'dati');
+check('la schermata mostra nove numeri',
+  await evalIn("document.querySelectorAll('#dati-righe .dati-riga').length") === 9);
+
+const testoDati = await evalIn("document.getElementById('dati-testo').value");
+check('il testo esportabile è JSON',
+  testoDati.trim()[0] === '{' && testoDati.indexOf('riassunto') > 0);
+
+await evalIn("document.getElementById('dati-azzera').click()");
+await attesa(300);
+check('azzerando i dati spariscono', (await evalIn('window.__marmellata.eventi()')) === 0);
+
+await evalIn("document.getElementById('dati-indietro').click()");
+await attesa(300);
+
+check('la vetrina mostra il prossimo barattolo',
+  (await evalIn("document.getElementById('home-vetrina').hidden")) === false);
+check('la vetrina dice quale barattolo arriva',
+  (await evalIn("document.getElementById('vetrina-nome').textContent")).length > 2);
+check('la vetrina ha la barra di progresso',
+  (await evalIn("document.getElementById('vetrina-barra').style.width")).indexOf('%') > 0);
+
 console.log('\n== errori in pagina ==');
 const errori = s.eventi.filter((e) =>
   e.method === 'Runtime.exceptionThrown' ||

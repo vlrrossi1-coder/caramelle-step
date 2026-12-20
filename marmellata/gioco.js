@@ -6,6 +6,7 @@
 
   var E = window.MarmellataEngine;
   var META = window.MarmellataMeta;
+  var DATI = window.MarmellataDati || { registra: function () {}, riassunto: function () { return {}; }, esporta: function () { return '{}'; }, azzera: function () {}, elenco: function () { return []; } };
 
   var COLORI = [
     { nome: 'lampone',    a: '#ff8fa8', b: '#e01f4e', ink: '#5c0a1f' },
@@ -60,6 +61,29 @@
       o.stop(t + durata + 0.03);
     }
 
+    function rumore(durata, centro, q, volume, tipo) {
+      if (!acceso) { return; }
+      var c = pronto();
+      if (!c) { return; }
+      var n = Math.max(1, Math.floor(c.sampleRate * durata));
+      var buf = c.createBuffer(1, n, c.sampleRate);
+      var dati = buf.getChannelData(0);
+      for (var i = 0; i < n; i++) {
+        var p = 1 - i / n;
+        dati[i] = (Math.random() * 2 - 1) * p * p;
+      }
+      var src = c.createBufferSource();
+      src.buffer = buf;
+      var f = c.createBiquadFilter();
+      f.type = tipo || 'bandpass';
+      f.frequency.value = centro;
+      f.Q.value = q || 1.2;
+      var g = c.createGain();
+      g.gain.value = volume;
+      src.connect(f).connect(g).connect(filtro);
+      src.start();
+    }
+
     return {
       accendi: function (v) {
         acceso = v;
@@ -69,18 +93,26 @@
       acceso: function () { return acceso; },
       sblocca: function () { pronto(); },
       caduta: function () { tono(190, 0.09, 'sine', 0.045, 0.72); },
-      atterra: function (forza) { tono(110 + forza * 70, 0.1, 'triangle', 0.05 + forza * 0.05, 0.6); },
+      atterra: function (forza) {
+        tono(110 + forza * 70, 0.1, 'triangle', 0.05 + forza * 0.05, 0.6);
+        rumore(0.11, 220 + forza * 120, 0.9, 0.06 + forza * 0.05, 'lowpass');
+      },
+      vetro: function () { rumore(0.14, 3200, 2.4, 0.05, 'bandpass'); },
       fondi: function (livello, catena) {
         var base = 430 * Math.pow(1.2, livello) * Math.pow(1.07, Math.max(0, catena - 1));
         tono(base, 0.15, 'sine', 0.12, 1.45);
         tono(base * 1.5, 0.1, 'triangle', 0.06, 1.2, 0.05);
+        rumore(0.09, base * 1.6, 1.6, 0.05, 'bandpass');
         if (catena >= 2) { tono(base * 2, 0.08, 'sine', 0.05, 1.1, 0.1); }
       },
       persa: function () {
         tono(330, 0.26, 'sine', 0.1, 0.42);
         tono(200, 0.5, 'sine', 0.085, 0.3, 0.15);
       },
-      premuto: function () { tono(620, 0.06, 'square', 0.035, 1.25); },
+      premuto: function () {
+        tono(620, 0.05, 'square', 0.035, 1.25);
+        rumore(0.05, 2600, 1.8, 0.03, 'bandpass');
+      },
       moneta: function () {
         tono(880, 0.09, 'triangle', 0.08, 1.2);
         tono(1320, 0.12, 'sine', 0.06, 1.1, 0.07);
@@ -112,13 +144,21 @@
     home: document.getElementById('schermata-home'),
     gioco: document.getElementById('schermata-gioco'),
     collezione: document.getElementById('schermata-collezione'),
-    laboratorio: document.getElementById('schermata-laboratorio')
+    laboratorio: document.getElementById('schermata-laboratorio'),
+    dati: document.getElementById('schermata-dati')
   };
 
   var homeMigliorEl = document.getElementById('home-miglior');
   var homeBarattoliEl = document.getElementById('home-barattoli');
   var collGridEl = document.getElementById('coll-grid');
   var collNotaEl = document.getElementById('coll-nota');
+  var vetrinaEl = document.getElementById('home-vetrina');
+  var vetrinaArteEl = document.getElementById('vetrina-arte');
+  var vetrinaNomeEl = document.getElementById('vetrina-nome');
+  var vetrinaNumeriEl = document.getElementById('vetrina-numeri');
+  var vetrinaBarraEl = document.getElementById('vetrina-barra');
+  var datiRigheEl = document.getElementById('dati-righe');
+  var datiTestoEl = document.getElementById('dati-testo');
   var labListaEl = document.getElementById('lab-lista');
   var labMoneteEl = document.getElementById('lab-monete');
   var missioniListaEl = document.getElementById('missioni-lista');
@@ -144,6 +184,7 @@
   var partite = 0;
   var inCorso = false;
   var contaLivello = [0, 0, 0, 0, 0];
+  var inizioPartita = 0;
   var fps = 60;
   var visibile = true;
   var clip = null;
@@ -170,6 +211,7 @@
     if (nome === 'home') { disegnaHome(); }
     if (nome === 'collezione') { disegnaCollezione(); }
     if (nome === 'laboratorio') { disegnaLaboratorio(); }
+    if (nome === 'dati') { disegnaDati(); }
     if (nome === 'gioco') { adatta(); }
   }
 
@@ -179,6 +221,30 @@
     var sbloccati = META.barattoliSbloccati(progressi);
     homeBarattoliEl.textContent = sbloccati.length + '/' + META.BARATTOLI.length;
     disegnaMissioni();
+    disegnaVetrina();
+  }
+
+  /* la vetrina in home: il prossimo vasetto, per far venire voglia di prenderlo */
+  function disegnaVetrina() {
+    if (!vetrinaEl) { return; }
+    var dopo = META.barattoloDopo(progressi);
+    if (!dopo.prossimo) {
+      vetrinaEl.hidden = true;
+      return;
+    }
+    var b = dopo.prossimo;
+    var punti = progressi.totali.punti || 0;
+    var quanto = Math.max(0, Math.min(1, punti / b.soglia));
+    vetrinaEl.hidden = false;
+    vetrinaArteEl.innerHTML = window.MarmellataBarattoli
+      ? window.MarmellataBarattoli.disegna(b.id, b.colore, b.nome, false)
+      : '';
+    vetrinaNomeEl.textContent = b.nome;
+    vetrinaNumeriEl.textContent = punti + ' / ' + b.soglia + ' punti';
+    if (vetrinaBarraEl) {
+      vetrinaBarraEl.style.width = (quanto * 100).toFixed(1) + '%';
+      vetrinaBarraEl.style.background = b.colore;
+    }
   }
 
   function disegnaMissioni() {
@@ -197,12 +263,12 @@
     var sbloccati = META.barattoliSbloccati(progressi).map(function (b) { return b.id; });
     collGridEl.innerHTML = META.BARATTOLI.map(function (b) {
       var preso = sbloccati.indexOf(b.id) >= 0;
+      var arte = window.MarmellataBarattoli
+        ? window.MarmellataBarattoli.disegna(b.id, b.colore, b.nome, preso)
+        : '';
       return '<li class="barattolo' + (preso ? ' is-preso' : '') + '">' +
-        '<span class="barattolo__vaso" style="--vetro:' + b.colore + '">' +
-          '<span class="barattolo__tappo"></span>' +
-          '<span class="barattolo__etichetta">' + (preso ? b.etichetta : '?') + '</span>' +
-        '</span>' +
-        '<strong class="barattolo__nome">' + (preso ? b.nome : 'non ancora') + '</strong>' +
+        '<span class="barattolo__arte">' + arte + '</span>' +
+        '<strong class="barattolo__nome">' + b.nome + '</strong>' +
         '<span class="barattolo__soglia">' +
           (preso ? 'sbloccato' : b.soglia + ' punti') + '</span>' +
         '</li>';
@@ -213,6 +279,28 @@
       ? 'Prossimo: ' + dopo.prossimo.nome + ' a ' + dopo.prossimo.soglia + ' punti totali. ' +
         'Ne hai ' + (progressi.totali.punti || 0) + '.'
       : 'Li hai trovati tutti.';
+  }
+
+  function disegnaDati() {
+    if (!datiRigheEl) { return; }
+    var r = DATI.riassunto();
+    var righe = [
+      ['Avvii', r.avvii],
+      ['Partite', r.partite],
+      ['Partite per sessione', r.partitePerSessione],
+      ['Rigiocate', r.rigiocate],
+      ['Clip salvate', r.clip],
+      ['Acquisti', r.acquisti],
+      ['Durata media (s)', r.durataMedia],
+      ['Punteggio mediano', r.punteggioMediano],
+      ['Fusioni mediane', r.fusioniMediane]
+    ];
+    datiRigheEl.innerHTML = righe.map(function (x) {
+      return '<div class="dati-riga"><span>' + x[0] + '</span><strong>' + x[1] + '</strong></div>';
+    }).join('');
+    if (datiTestoEl) {
+      datiTestoEl.value = DATI.esporta();
+    }
   }
 
   function disegnaLaboratorio() {
@@ -237,17 +325,23 @@
 
     Array.prototype.forEach.call(labListaEl.querySelectorAll('[data-compra]'), function (b) {
       b.addEventListener('click', function () {
-        var esito = META.compra(progressi, b.dataset.compra);
-        if (esito.fatto) {
-          Suono.moneta();
-          salva();
-          disegnaLaboratorio();
-          moneteEl.textContent = String(progressi.monete);
-        } else {
-          Suono.premuto();
-        }
+        if (!compraMiglioria(b.dataset.compra)) { Suono.premuto(); }
       });
     });
+  }
+
+  /* compraMiglioria: un solo posto dove passa ogni acquisto, cosi il suono,
+   * il salvataggio e il dato registrato restano d'accordo anche quando la
+   * miglioria si compra dall'API o da un test. */
+  function compraMiglioria(id) {
+    var esito = META.compra(progressi, id);
+    if (!esito.fatto) { return false; }
+    Suono.moneta();
+    DATI.registra('acquisto', { miglioria: id, costo: esito.costo });
+    salva();
+    disegnaLaboratorio();
+    moneteEl.textContent = String(progressi.monete);
+    return true;
   }
 
   /* ---------------------------------------------------------------- partita */
@@ -284,7 +378,9 @@
 
     fineEl.hidden = true;
     inCorso = true;
+    inizioPartita = Date.now();
     partite++;
+    DATI.registra('partita', { giornaliera: !!giornaliera });
     aggiornaHud();
     mostraGiornaliera();
     mostra('gioco');
@@ -308,6 +404,13 @@
   function fine() {
     inCorso = false;
     Suono.persa();
+
+    DATI.registra('fine', {
+      punteggio: stato.punteggio,
+      fusioni: stato.fusioni,
+      catena: stato.catenaMassima,
+      durata: Math.round((Date.now() - inizioPartita) / 1000)
+    });
 
     var esito = META.chiudiPartita(progressi, {
       punteggio: stato.punteggio,
@@ -664,6 +767,7 @@
     a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
     Suono.moneta();
+    DATI.registra('clip');
     clipBtn.textContent = 'clip salvata';
     setTimeout(function () { clipBtn.textContent = 'Salva clip'; }, 2200);
   }
@@ -684,11 +788,38 @@
   collega('home-laboratorio', function () { mostra('laboratorio'); });
   collega('coll-indietro', function () { mostra('home'); });
   collega('lab-indietro', function () { mostra('home'); });
+  collega('home-dati', function () { mostra('dati'); });
+  collega('dati-indietro', function () { mostra('home'); });
   collega('gioco-indietro', function () { inCorso = false; mostra('home'); });
 
-  rigiocaBtn.addEventListener('click', function () { nuovaPartita(false); });
+  rigiocaBtn.addEventListener('click', function () {
+    DATI.registra('rigioca');
+    nuovaPartita(false);
+  });
   fineHomeBtn.addEventListener('click', function () { mostra('home'); });
   clipBtn.addEventListener('click', function () { Suono.premuto(); salvaClip(); });
+
+  var datiScaricaBtn = document.getElementById('dati-scarica');
+  if (datiScaricaBtn) {
+    datiScaricaBtn.addEventListener('click', function () {
+      var blob = new Blob([DATI.esporta()], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'marmellata-dati-' + Date.now() + '.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    });
+  }
+  var datiAzzeraBtn = document.getElementById('dati-azzera');
+  if (datiAzzeraBtn) {
+    datiAzzeraBtn.addEventListener('click', function () {
+      DATI.azzera();
+      disegnaDati();
+    });
+  }
 
   suonoBtn.addEventListener('click', function () {
     var acceso = !Suono.acceso();
@@ -723,7 +854,12 @@
     progressi: function () { return JSON.parse(JSON.stringify(progressi)); },
     compra: function (id) {
       var esito = META.compra(progressi, id);
-      if (esito.fatto) { salva(); disegnaLaboratorio(); }
+      if (esito.fatto) {
+        DATI.registra('acquisto', { miglioria: id, costo: esito.costo });
+        salva();
+        disegnaLaboratorio();
+        moneteEl.textContent = String(progressi.monete);
+      }
       return esito;
     },
     rilascia: function (x) {
@@ -761,7 +897,9 @@
         pezzi: clip ? clip.pezzi().length : 0
       };
     },
-    fps: function () { return Math.round(fps); }
+    fps: function () { return Math.round(fps); },
+    dati: function () { return DATI.riassunto(); },
+    eventi: function () { return DATI.elenco().length; }
   };
 
   /* ------------------------------------------------------------------- avvio */
@@ -774,6 +912,7 @@
 
   function avvia() {
     registraServiceWorker();
+    DATI.registra('avvio', { schermo: window.innerWidth + 'x' + window.innerHeight });
     var salvato = null;
     try { salvato = localStorage.getItem('marmellata-suono'); } catch (e) {}
     var acceso = salvato !== '0';

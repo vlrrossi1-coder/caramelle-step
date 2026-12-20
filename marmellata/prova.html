@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prova Marmellata — il test dei 20</title>
+<link rel="stylesheet" href="../caratteri-fredoka.css">
+<link rel="stylesheet" href="../caratteri-nunito.css">
+<style>
+  :root {
+    --crema: #ffeccf;
+    --muta: rgba(255, 236, 207, 0.6);
+    --ottone: #ffc65c;
+    --font: "Nunito", "Segoe UI", system-ui, sans-serif;
+    --display: "Fredoka", "Nunito", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100dvh; padding: 18px 16px 30px;
+    background:
+      radial-gradient(90% 60% at 50% -10%, #4a2030 0%, transparent 60%),
+      linear-gradient(178deg, #2b1420, #150810);
+    color: var(--crema); font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+  }
+  .foglio { width: min(520px, 100%); margin: 0 auto; display: grid; gap: 14px; }
+  h1 { margin: 0; font-family: var(--display); font-size: 26px; font-weight: 600; }
+  h1 span { display: block; margin-top: 4px; font-family: var(--font); font-size: 12px;
+            font-weight: 700; color: var(--muta); letter-spacing: .04em; }
+  .passo {
+    display: grid; gap: 8px; padding: 14px; border-radius: 16px;
+    background: rgba(255, 236, 207, 0.04);
+    border: 1px solid rgba(255, 236, 207, 0.08);
+  }
+  .passo h2 { margin: 0; font-family: var(--display); font-size: 15px; font-weight: 600; }
+  .passo p { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--muta); }
+  .cta {
+    display: block; padding: 14px; border-radius: 14px; text-align: center;
+    text-decoration: none; font-family: var(--display); font-size: 17px;
+    font-weight: 600; color: #2b0713;
+    background: linear-gradient(160deg, #ffe1a0, #ff8a6a 60%, #ff5d7e);
+  }
+  label { display: grid; gap: 5px; font-size: 12.5px; font-weight: 700; }
+  input, select, textarea {
+    width: 100%; padding: 10px 11px; border-radius: 11px;
+    border: 1px solid rgba(255, 236, 207, 0.14);
+    background: rgba(12, 4, 10, 0.5); color: var(--crema);
+    font-family: var(--font); font-size: 13px;
+  }
+  textarea { min-height: 110px; resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: 11px; }
+  .riga { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  button {
+    padding: 13px; border-radius: 14px; border: 1px solid rgba(255, 198, 92, 0.3);
+    background: rgba(255, 198, 92, 0.12); color: var(--ottone);
+    font-family: var(--display); font-size: 15px; font-weight: 600; cursor: pointer;
+  }
+  .nota { font-size: 10.5px; line-height: 1.4; color: var(--muta); }
+  .ok { color: #7ef0c8; font-weight: 800; }
+</style>
+</head>
+<body>
+<div class="foglio">
+
+  <h1>Prova Marmellata<span>cinque minuti, poi sei domande</span></h1>
+
+  <section class="passo">
+    <h2>1. Gioca</h2>
+    <p>Apri il gioco, fai almeno una partita. Meglio tre: la domanda che conta è se ti viene voglia di rifarla.</p>
+    <a class="cta" id="aprigioco" href="./">Apri Marmellata</a>
+  </section>
+
+  <section class="passo">
+    <h2>2. Rispondi</h2>
+    <label>Il tuo nome (o come vuoi essere chiamato)
+      <input id="nome" type="text" autocomplete="off" placeholder="facoltativo">
+    </label>
+
+    <label>Quante partite hai fatto?
+      <input id="quante" type="number" min="1" max="99" inputmode="numeric" placeholder="3">
+    </label>
+
+    <label>Ti è venuta voglia di farne un'altra, senza che nessuno te lo dicesse?
+      <select id="voglia">
+        <option value="">— scegli —</option>
+        <option value="si">Sì, subito</option>
+        <option value="forse">Forse, più tardi</option>
+        <option value="no">No</option>
+      </select>
+    </label>
+
+    <label>Com'è giocare? (1 = legnoso, 5 = morbido e soddisfacente)
+      <select id="feel">
+        <option value="">— scegli —</option>
+        <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+      </select>
+    </label>
+
+    <label>Quanto si capisce cosa fare? (1 = niente, 5 = subito)
+      <select id="chiarezza">
+        <option value="">— scegli —</option>
+        <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+      </select>
+    </label>
+
+    <label>Cosa ti ha dato fastidio, o cosa cambieresti?
+      <textarea id="fastidio" placeholder="Due righe, anche brutte. Serve più di un complimento."></textarea>
+    </label>
+  </section>
+
+  <section class="passo">
+    <h2>3. Consegna</h2>
+    <p>Il pulsante mette insieme le tue risposte e i numeri della partita (partite, fusioni, durata). Poi copia il testo e mandalo a chi ti ha dato il link.</p>
+    <button id="genera" type="button">Genera il risultato</button>
+    <textarea id="risultato" readonly placeholder="Qui comparirà il testo da copiare."></textarea>
+    <div class="riga">
+      <button id="copia" type="button">Copia</button>
+      <button id="scarica" type="button">Scarica .json</button>
+    </div>
+    <span class="nota" id="stato"></span>
+  </section>
+
+  <p class="nota">Nessun dato lascia questo telefono: sta nel browser e lo esporti solo tu.</p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var oggi = new Date().toISOString();
+
+  function leggiDati() {
+    try {
+      var testo = localStorage.getItem('marmellata-dati');
+      return testo ? JSON.parse(testo) : [];
+    } catch (e) { return []; }
+  }
+
+  function leggiProgressi() {
+    try {
+      var testo = localStorage.getItem('marmellata-progressi');
+      return testo ? JSON.parse(testo) : null;
+    } catch (e) { return null; }
+  }
+
+  function riassunto(eventi) {
+    var conta = function (nome) {
+      return eventi.filter(function (e) { return e.e === nome; }).length;
+    };
+    var fini = eventi.filter(function (e) { return e.e === 'fine'; });
+    var durate = fini.map(function (f) { return (f.d && f.d.durata) || 0; });
+    return {
+      avvii: conta('avvio'),
+      partite: conta('partita'),
+      finite: conta('fine'),
+      rigiocate: conta('rigioca'),
+      clip: conta('clip'),
+      acquisti: conta('acquisto'),
+      durataMedia: durate.length
+        ? Math.round(durate.reduce(function (a, b) { return a + b; }, 0) / durate.length)
+        : 0
+    };
+  }
+
+  function genera() {
+    var eventi = leggiDati();
+    var dati = {
+      versione: 1,
+      quando: oggi,
+      nome: document.getElementById('nome').value.trim() || 'anonimo',
+      risposte: {
+        partite: Number(document.getElementById('quante').value) || null,
+        voglia: document.getElementById('voglia').value || null,
+        feel: Number(document.getElementById('feel').value) || null,
+        chiarezza: Number(document.getElementById('chiarezza').value) || null,
+        fastidio: document.getElementById('fastidio').value.trim() || ''
+      },
+      gioco: riassunto(eventi),
+      progressi: leggiProgressi(),
+      eventi: eventi
+    };
+
+    var testo = JSON.stringify(dati, null, 2);
+    document.getElementById('risultato').value = testo;
+
+    var mancanti = [];
+    if (!dati.risposte.voglia) { mancanti.push('la domanda sulla voglia di rigiocare'); }
+    if (!dati.risposte.feel) { mancanti.push('il voto sul feel'); }
+    document.getElementById('stato').innerHTML = mancanti.length
+      ? 'Manca ancora: ' + mancanti.join(' e ') + '.'
+      : '<span class="ok">Fatto: copia il testo qui sopra.</span>';
+    return dati;
+  }
+
+  function copia() {
+    var area = document.getElementById('risultato');
+    if (!area.value) { genera(); }
+    area.select();
+    try {
+      document.execCommand('copy');
+      document.getElementById('stato').innerHTML = '<span class="ok">Copiato.</span>';
+    } catch (e) {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(area.value).then(function () {
+          document.getElementById('stato').innerHTML = '<span class="ok">Copiato.</span>';
+        });
+      }
+    }
+  }
+
+  function scarica() {
+    var area = document.getElementById('risultato');
+    if (!area.value) { genera(); }
+    var blob = new Blob([area.value], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'marmellata-prova-' + Date.now() + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+
+  document.getElementById('genera').addEventListener('click', genera);
+  document.getElementById('copia').addEventListener('click', copia);
+  document.getElementById('scarica').addEventListener('click', scarica);
+
+  // se il test è già stato fatto, mostra subito quanti dati ci sono
+  var eventi = leggiDati();
+  if (eventi.length) {
+    document.getElementById('stato').textContent = 'Nel browser ci sono ' + eventi.length + ' eventi di gioco.';
+  }
+})();
+</script>
+</body>
+</html>

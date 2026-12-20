@@ -11,6 +11,8 @@ const FILE = [
   'stile.css',
   'motore.js',
   'meta.js',
+  'barattoli.js',
+  'dati.js',
   'gioco.js',
   'manifest.webmanifest',
   'icona.svg',

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Marmellata — assaggio</title>
+<style>
+  :root {
+    --crema: #ffeccf;
+    --muta: rgba(255, 236, 207, 0.6);
+    --font: "Nunito", "Segoe UI", system-ui, sans-serif;
+    --display: "Fredoka", "Nunito", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    height: 100%; margin: 0; overflow: hidden;
+    background: radial-gradient(90% 60% at 50% -10%, #4a2030 0%, transparent 60%),
+                linear-gradient(178deg, #2b1420, #150810);
+    color: var(--crema); font-family: var(--font);
+    user-select: none; touch-action: manipulation;
+  }
+  #tela { display: block; width: 100%; height: 100%; touch-action: none; }
+  .velo {
+    position: fixed; inset: 0; display: grid; place-items: center;
+    background: rgba(12, 4, 9, 0.72); backdrop-filter: blur(6px);
+    padding: 22px; text-align: center;
+  }
+  .velo[hidden] { display: none; }
+  .scheda {
+    width: min(320px, 100%); padding: 22px 20px 18px; border-radius: 22px;
+    background: linear-gradient(168deg, #3a1a28, #220f18);
+    border: 1px solid rgba(255, 236, 207, 0.12);
+  }
+  h1 { margin: 0 0 6px; font-family: var(--display); font-size: 27px; font-weight: 600; }
+  p { margin: 0 0 16px; font-size: 13px; line-height: 1.4; color: var(--muta); }
+  a.cta {
+    display: block; padding: 15px; border-radius: 16px; text-decoration: none;
+    font-family: var(--display); font-size: 18px; font-weight: 600; color: #2b0713;
+    background: linear-gradient(160deg, #ffe1a0, #ff8a6a 60%, #ff5d7e);
+    box-shadow: 0 12px 26px -12px rgba(255, 93, 126, 0.85);
+  }
+  .punti { position: fixed; top: 14px; left: 0; right: 0; text-align: center;
+           font-family: var(--display); font-size: 22px; font-weight: 600; }
+  .tempo { position: fixed; bottom: 14px; left: 0; right: 0; text-align: center;
+           font-size: 11px; font-weight: 800; letter-spacing: .1em;
+           text-transform: uppercase; color: var(--muta); }
+</style>
+</head>
+<body>
+<canvas id="tela"></canvas>
+<div class="punti" id="punti">0</div>
+<div class="tempo" id="tempo">Tocca per far cadere</div>
+
+<div class="velo" id="velo">
+  <div class="scheda">
+    <h1>Marmellata</h1>
+    <p>Le gelatine uguali si fondono in una più grande. Riempi il barattolo senza farlo tracimare.</p>
+    <a class="cta" id="cta" href="./">Gioca gratis</a>
+  </div>
+</div>
+
+<script src="motore.js"></script>
+<script>
+(function () {
+  'use strict';
+  var E = window.MarmellataEngine;
+  var COLORI = ['#ff8fa8', '#b6e57a', '#93a3ff', '#ffe790'];
+  var INK = ['#e01f4e', '#5aa832', '#3f43c9', '#f0b322'];
+  var tela = document.getElementById('tela');
+  var ctx = tela.getContext('2d');
+  var puntiEl = document.getElementById('punti');
+  var tempoEl = document.getElementById('tempo');
+  var velo = document.getElementById('velo');
+
+  var MW = 260, MH = 340;
+  var stato = null, scala = 1, ox = 0, oy = 0;
+  var mano = null, mira = MW / 2, fine = false;
+  var ultimo = 0, accumulo = 0, inizio = 0;
+
+  var COLORI_FUSI = [
+    { a: '#ff8fa8', b: '#e01f4e', ink: '#5c0a1f' },
+    { a: '#b6e57a', b: '#5aa832', ink: '#1f4210' },
+    { a: '#93a3ff', b: '#3f43c9', ink: '#101448' },
+    { a: '#ffe790', b: '#f0b322', ink: '#4a3200' }
+  ];
+
+  function adatta() {
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var w = window.innerWidth, h = window.innerHeight;
+    tela.width = Math.floor(w * dpr);
+    tela.height = Math.floor(h * dpr);
+    tela.style.width = w + 'px';
+    tela.style.height = h + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    scala = Math.min((w - 30) / MW, (h - 110) / MH);
+    ox = (w - MW * scala) / 2;
+    oy = 62 + (h - 110 - MH * scala) / 2;
+  }
+
+  function nuovaMano() {
+    mano = { colore: Math.floor(Math.random() * 4), livello: 0 };
+  }
+
+  function avvia() {
+    stato = E.creaStato({ larghezza: MW, altezza: MH, spessore: 9 });
+    stato.linea = 62;
+    stato.tolleranza = 1.6;
+    // qualche gelatina già dentro, così la prima fusione arriva subito
+    E.aggiungiGelatina(stato, 90, 240, 0, 1);
+    E.aggiungiGelatina(stato, 170, 250, 1, 1);
+    E.aggiungiGelatina(stato, 120, 200, 2, 0);
+    E.aggiungiGelatina(stato, 200, 190, 3, 0);
+    mira = MW / 2;
+    nuovaMano();
+    inizio = Date.now();
+    puntiEl.textContent = '0';
+    tempoEl.textContent = 'Tocca per far cadere';
+  }
+
+  function disegna() {
+    ctx.clearRect(0, 0, tela.width, tela.height);
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.scale(scala, scala);
+
+    var b = stato.barattolo;
+    ctx.beginPath();
+    if (ctx.roundRect) { ctx.roundRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0, 24); }
+    else { ctx.rect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0); }
+    ctx.fillStyle = 'rgba(255, 226, 196, 0.07)';
+    ctx.fill();
+
+    for (var i = 0; i < stato.gelatine.length; i++) {
+      var g = stato.gelatine[i];
+      if (g.fusa) { continue; }
+      var c = COLORI_FUSI[g.colore];
+      var rx = g.r * (g.deformX || 1), ry = g.r * (g.deformY || 1);
+      var grad = ctx.createRadialGradient(-rx * 0.3, -ry * 0.4, rx * 0.1, 0, 0, rx * 1.2);
+      grad.addColorStop(0, '#fff');
+      grad.addColorStop(0.16, c.a);
+      grad.addColorStop(0.7, c.b);
+      grad.addColorStop(1, c.ink);
+      ctx.beginPath();
+      ctx.ellipse(g.x, g.y, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+    }
+
+    if (mano) {
+      var m = COLORI_FUSI[mano.colore];
+      var r0 = E.RAGGI[mano.livello];
+      var gm = ctx.createRadialGradient(mira - r0 * 0.3, 26 - r0 * 0.4, r0 * 0.1, mira, 26, r0 * 1.2);
+      gm.addColorStop(0, '#fff');
+      gm.addColorStop(0.18, m.a);
+      gm.addColorStop(1, m.b);
+      ctx.beginPath();
+      ctx.ellipse(mira, 26, r0, r0, 0, 0, Math.PI * 2);
+      ctx.fillStyle = gm;
+      ctx.fill();
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(b.x0 + 4, stato.linea);
+    ctx.lineTo(b.x1 - 4, stato.linea);
+    ctx.setLineDash([7, 7]);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(255, 214, 168, 0.5)';
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.beginPath();
+    if (ctx.roundRect) { ctx.roundRect(b.x0 - 2, b.y0 - 2, b.x1 - b.x0 + 4, b.y1 - b.y0 + 6, 24); }
+    else { ctx.rect(b.x0 - 2, b.y0 - 2, b.x1 - b.x0 + 4, b.y1 - b.y0 + 6); }
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = 'rgba(255, 236, 207, 0.32)';
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function passo(dt) {
+    var esito = E.passo(stato, dt);
+    if (esito.fusioni.length) {
+      puntiEl.textContent = String(stato.punteggio);
+    }
+    if (esito.persa && !fine) { chiudi(); }
+  }
+
+  function chiudi() {
+    fine = true;
+    velo.hidden = false;
+  }
+
+  function ciclo(ora) {
+    var dt = ultimo ? Math.min(0.05, (ora - ultimo) / 1000) : 0.016;
+    ultimo = ora;
+    accumulo += dt;
+    var giri = 0;
+    while (accumulo >= 1 / 60 && giri < 4) {
+      if (!fine) { passo(1 / 60); }
+      accumulo -= 1 / 60;
+      giri++;
+    }
+    disegna();
+
+    var passati = Math.round((Date.now() - inizio) / 1000);
+    if (!fine) {
+      tempoEl.textContent = passati >= 15 ? 'Tocca per continuare' : 'Tocca per far cadere · ' + (15 - passati) + 's';
+      if (passati >= 15) { chiudi(); }
+    }
+    requestAnimationFrame(ciclo);
+  }
+
+  function punto(ev) {
+    var rect = tela.getBoundingClientRect();
+    return ((ev.clientX - rect.left) - ox) / scala;
+  }
+
+  tela.addEventListener('pointerdown', function (ev) {
+    ev.preventDefault();
+    if (fine) { location.href = './'; return; }
+    var x = punto(ev);
+    var b = stato.barattolo;
+    var r = E.RAGGI[mano.livello];
+    mira = Math.max(b.x0 + r, Math.min(b.x1 - r, x));
+    E.aggiungiGelatina(stato, mira, 30, mano.colore, mano.livello);
+    nuovaMano();
+  });
+
+  window.addEventListener('resize', adatta);
+  adatta();
+  avvia();
+  requestAnimationFrame(ciclo);
+})();
+</script>
+</body>
+</html>

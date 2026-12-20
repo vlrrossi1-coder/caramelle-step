@@ -63,6 +63,13 @@ for (const f of ['../caratteri-fredoka.css', '../caratteri-nunito.css']) {
 }
 
 console.log('');
+check('esiste la pagina per i tester', existsSync(resolve('prova.html')));
+check('esiste il playable', existsSync(resolve('playable.html')));
+check('il playable usa il motore', leggi('playable.html').indexOf('motore.js') >= 0);
+check('la pagina dei tester legge i dati', leggi('prova.html').indexOf('marmellata-dati') >= 0);
+check('i barattoli sono illustrati', existsSync(resolve('barattoli.js')));
+check('barattoli.js disegna un vasetto', leggi('barattoli.js').indexOf('<svg') >= 0);
+
 console.log('----------------------------------------');
 console.log(pass + ' passati, ' + fail + ' falliti');
 process.exit(fail ? 1 : 0);

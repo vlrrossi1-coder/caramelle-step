@@ -198,7 +198,8 @@ body {
 }
 
 .missioni {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
+  max-height: 38vh;
   min-height: 0;
   overflow: auto;
   margin: 0;
@@ -423,7 +424,25 @@ body {
   border-color: rgba(255, 236, 207, 0.14);
 }
 
-/* il vasetto: vetro colorato, tappo di ottone, etichetta di carta */
+/* il vasetto illustrato */
+.barattolo__arte {
+  display: block;
+  height: 96px;
+  display: grid;
+  place-items: center;
+}
+
+.barattolo__arte svg {
+  width: auto;
+  height: 92px;
+  filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.45));
+}
+
+.barattolo:not(.is-preso) .barattolo__arte svg {
+  filter: saturate(0.85) brightness(0.9) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.4));
+}
+
+/* il vecchio vasetto in CSS resta per compatibilità */
 .barattolo__vaso {
   position: relative;
   width: 46px;
@@ -472,6 +491,7 @@ body {
 }
 
 .barattolo__nome { font-size: 11px; font-weight: 800; text-align: center; line-height: 1.1; }
+.barattolo:not(.is-preso) .barattolo__nome { color: rgba(244, 228, 205, 0.62); }
 .barattolo__soglia {
   font-size: 9.5px;
   font-weight: 700;
@@ -564,6 +584,146 @@ body {
   border-color: rgba(255, 236, 207, 0.1);
   background: rgba(255, 236, 207, 0.04);
   cursor: default;
+}
+
+/* ------------------------------------------------------------------- dati */
+
+/* la nota col link ai dati resta in fondo alla home, senza buchi in mezzo */
+#schermata-home .piede-nota { margin-top: auto; }
+
+/* la vetrina del prossimo barattolo in home */
+.vetrina {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  align-items: center;
+  gap: 12px;
+  min-height: 0;
+  padding: 10px 14px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 236, 207, 0.1);
+  background:
+    radial-gradient(120% 90% at 86% 12%, rgba(255, 190, 120, 0.12), transparent 60%),
+    rgba(255, 236, 207, 0.04);
+}
+
+.vetrina[hidden] { display: none; }
+
+.vetrina__arte {
+  display: grid;
+  place-items: center;
+}
+
+.vetrina__arte svg {
+  height: 104px;
+  width: auto;
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.5));
+}
+
+.vetrina__testo {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.vetrina__etichetta {
+  font-family: var(--display);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 198, 92, 0.85);
+}
+
+.vetrina__nome {
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.vetrina__numeri {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muta);
+  font-variant-numeric: tabular-nums;
+}
+
+.vetrina__barra {
+  display: block;
+  height: 6px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+.vetrina__barra i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  transition: width 320ms ease;
+}
+
+.link-dati {
+  margin-left: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: rgba(255, 198, 92, 0.9);
+  font-family: var(--font);
+  font-size: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.dati-righe {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.dati-riga {
+  display: grid;
+  gap: 1px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(255, 236, 207, 0.04);
+  border: 1px solid rgba(255, 236, 207, 0.08);
+}
+
+.dati-riga span {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muta);
+}
+
+.dati-riga strong {
+  font-family: var(--display);
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.dati-testo {
+  flex: 1 1 auto;
+  min-height: 90px;
+  width: 100%;
+  resize: none;
+  padding: 10px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 236, 207, 0.1);
+  background: rgba(12, 4, 10, 0.55);
+  color: rgba(255, 236, 207, 0.7);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 10px;
+  line-height: 1.35;
 }
 
 /* ------------------------------------------------------------------- fine */
