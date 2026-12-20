@@ -314,6 +314,82 @@ async function main() {
     rc.raccolti + ' vs ' + raccoltiPrima);
 
   console.log('');
+  console.log('== banco di prova ==');
+  await evalIn('window.__dolcetti.vai(2)');
+  await attesa(700);
+
+  const stB = await evalIn('window.__dolcetti.stato()');
+  const vitePrima = stB.vite;
+  check('la prossima sfida è di una sola prova', stB.prossimaProva === 1, stB.prossimaProva);
+
+  await evalIn("document.getElementById('vite-gioco').click()");
+  await attesa(500);
+  let pb = await evalIn('window.Prova.stato()');
+  check('il cuore apre il banco di prova', pb.aperto === true);
+  check('la domanda ha 4 opzioni',
+    await evalIn("document.querySelectorAll('#bp-opzioni .opzione').length") === 4);
+
+  await evalIn("document.querySelectorAll('#bp-opzioni .opzione')[" + pb.giusta + "].click()");
+  await attesa(350);
+  check('rispondendo bene compare "prova superata"',
+    (await evalIn("document.getElementById('bp-verdetto').textContent")).indexOf('superata') >= 0);
+
+  await evalIn("document.getElementById('bp-azione').click()");
+  await attesa(500);
+  const dopoVita = await evalIn('window.__dolcetti.stato()');
+  check('vincere la sfida regala una vita', dopoVita.vite === vitePrima + 1,
+    dopoVita.vite + ' vs ' + vitePrima);
+  check('la sfida successiva sarà di 2 prove', dopoVita.prossimaProva === 2, dopoVita.prossimaProva);
+
+  await evalIn("document.getElementById('bp-azione').click()");
+  await attesa(450);
+  check('il banco si chiude e si torna al gioco',
+    await evalIn("document.querySelector('.banco').hidden") === true);
+  check('il cuore mostra la vita nuova',
+    (await evalIn("document.getElementById('vite-gioco').textContent")).indexOf(String(dopoVita.vite)) >= 0);
+
+  console.log('');
+  console.log('== vignetta ogni 3 livelli ==');
+  await evalIn(`(() => {
+    const orig = window.Livelli.genera;
+    window.Livelli.genera = function (n) {
+      const l = orig(n);
+      l.obiettivo = { tipo: 'punti', quantita: 100, faccia: 0 };
+      l.mosse = 20;
+      l.gelatina = null;
+      return l;
+    };
+    window.__forseOrig = orig;
+    window.__dolcetti.vai(3);
+    return true;
+  })()`);
+  await attesa(700);
+
+  for (let i = 0; i < 6; i++) {
+    const cur = await evalIn('window.__dolcetti.stato()');
+    if (cur.overlay) break;
+    if (!(await giocaMossa())) break;
+  }
+
+  const vinto3 = await evalIn('window.__dolcetti.stato()');
+  check('il livello 3 si vince', vinto3.overlay === true && vinto3.punteggio >= 100,
+    vinto3.punteggio);
+
+  await evalIn("document.getElementById('btn-primary').click()");
+  await attesa(600);
+  const vg = await evalIn('window.__dolcetti.vignetta()');
+  check('dopo un livello multiplo di 3 esce la vignetta', vg.visibile === true);
+  check('la vignetta ha una battuta', vg.testo.length > 10, vg.testo);
+  check('la vignetta è numerata', /Vignetta \d+/.test(vg.etichetta), vg.etichetta);
+
+  await evalIn("document.getElementById('btn-vignetta').click()");
+  await attesa(700);
+  const dopoVg = await evalIn('window.__dolcetti.stato()');
+  check('la vignetta porta al livello dopo', dopoVg.livello === 4 && dopoVg.schermata === 'gioco',
+    dopoVg.livello);
+  check('la vignetta si chiude', (await evalIn('window.__dolcetti.vignetta()')).visibile === false);
+
+  console.log('');
   console.log('== livello che si perde ==');
   await evalIn(`(() => {
     const orig = window.Livelli.genera;
@@ -340,12 +416,21 @@ async function main() {
   const fineLv = await evalIn('window.__dolcetti.stato()');
   check('con obiettivo impossibile il livello fallisce',
     fineLv.overlay === true && fineLv.mosse === 0, fineLv.mosse + '/overlay ' + fineLv.overlay);
-  check('il pannello offre di riprovare',
-    /riprova/i.test(await evalIn("document.getElementById('btn-primary').textContent")));
+  const etichetta = await evalIn("document.getElementById('btn-primary').textContent");
+  check('il pannello offre di spendere una vita', /vita/i.test(etichetta), etichetta);
 
-  await evalIn("document.getElementById('btn-terzo').click()");
+  const vitePre = fineLv.vite;
+  await evalIn("document.getElementById('btn-primary').click()");
+  await attesa(550);
+  const dop = await evalIn('window.__dolcetti.stato()');
+  check('la vita ridà 5 mosse', dop.mosse === 5, dop.mosse);
+  check('la vita viene scalata', dop.vite === vitePre - 1, dop.vite + ' vs ' + vitePre);
+  check('il pannello si chiude e si torna a giocare',
+    await evalIn("document.getElementById('overlay').hidden") === true);
+
+  await evalIn("document.getElementById('btn-mappa').click()");
   await attesa(500);
-  check('dal pannello si torna alla mappa',
+  check('dal gioco si torna alla mappa',
     (await evalIn('window.__dolcetti.stato()')).schermata === 'mappa');
 
   await evalIn('window.Livelli.genera = window.__forseOrig; true');

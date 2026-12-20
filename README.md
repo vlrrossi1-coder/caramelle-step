@@ -45,6 +45,32 @@ richiedono di superare le soglie di punteggio del livello.
 Il progresso è salvato nel browser (`localStorage`), quindi si riprende da dove
 si era rimasti.
 
+## Vite e Banco di Prova
+
+Quando finisci le mosse senza aver raggiunto l'obiettivo, il pannello propone
+due strade: spendere una vita per avere altre 5 mosse, oppure tornare alla
+mappa.
+
+**Come si guadagnano le vite.** In alto c'è sempre un cuore con il numero di
+vite. Toccandolo si apre il *Banco di Prova*: domande di ingegneria elettronica
+con quattro risposte.
+
+- Si parte con **1 prova**. Superarla regala una vita.
+- La volta dopo le prove sono **2** di fila, poi 3, 4 e 5.
+- Alla quinta si riparte da una.
+
+Una risposta sbagliata azzera la serie: la vita non arriva e si ricomincia da
+capo. Le vite massime sono 5, quindi al massimo non si può accumulare oltre.
+
+## La vignetta
+
+Ogni **3 livelli vinti** (3, 6, 9, 12…) salta fuori una vignetta a fumetto con
+una battuta senza senso. Una tavola, un personaggio, una battuta, un pulsante
+per continuare. Ce ne sono 16 e poi ricominciano, come le tappe.
+
+Servono a spezzare il ritmo: si vince, ci si ferma un secondo, si sorride, si
+riparte.
+
 ## Cosa si può cambiare (file `config.js`)
 
 | Cosa | Dove |
@@ -52,6 +78,9 @@ si era rimasti.
 | Titolo e sottotitolo | `titolo`, `sottotitolo` |
 | Colori, simboli e nomi delle caramelle | `caramelle` |
 | Nomi delle tappe della mappa | `capitoli` |
+| Le 16 battute delle vignette | `battute` |
+| Le domande del banco di prova | `prove` |
+| Vite: quante, quante mosse, quante prove | `vite` |
 | Frasi di complimenti e di incoraggiamento | `complimenti`, `ritentare` |
 
 ### Le caramelle
@@ -73,17 +102,30 @@ I 1000 livelli sono generati da `livelli.js` in modo deterministico: il livello
 tuoi: la tappa 1 prende il primo nome dell'elenco `capitoli`, la 2 il secondo, e
 dopo l'ultimo si ricomincia.
 
+### Le domande del banco
+
+```js
+{ q: 'Quale grandezza si misura in farad?',
+  opzioni: ['La capacità', 'La tensione', 'La potenza', 'La frequenza'],
+  giusta: 0 }
+```
+
+`giusta` è l'indice (da 0) della risposta corretta. Le domande vengono pescate a
+caso e non si ripetono dentro la stessa serie di prove.
+
 ## I file
 
 | File | A cosa serve |
 |---|---|
-| `index.html` | la pagina: mappa e partita |
-| `config.js` | titolo, caramelle, tappe, frasi |
+| `index.html` | la pagina: mappa, partita, vignetta |
+| `config.js` | titolo, caramelle, tappe, battute, domande, frasi |
 | `livelli.js` | i 1000 livelli generati dal numero |
 | `engine.js` | il motore del match-3 (logica pura) |
-| `game.js` | mappa, partita, obiettivi, animazioni |
+| `game.js` | mappa, partita, obiettivi, vite, vignetta, animazioni |
+| `prova.js` | il Banco di Prova: le schermate del quiz |
 | `suono.js` | i bip generati al volo |
 | `styles.css` | la veste grafica |
+| `styles-banco.css` | la veste del Banco di Prova |
 | `test/` | i test automatici |
 
 ## Controllare che sia tutto a posto
@@ -91,13 +133,20 @@ dopo l'ultimo si ricomincia.
 ```bash
 node test/engine.test.js   # 24 test sul motore del match-3
 node test/livelli.test.js  # 18 test sui 1000 livelli generati
-node test/drive.mjs        # 38 test veri in Chrome: clic, mappa, obiettivi
+node test/drive.mjs        # 55 test veri in Chrome: clic, mappa, obiettivi,
+                           # banco di prova e vignette
 node test/calibra.js       # simula centinaia di partite e misura la difficoltà
 ```
 
 `drive.mjs` apre Chrome da solo, clicca davvero sulle caramelle e controlla che
-mappa, sblocco livelli, gelatina, raccolta e stelle si comportino come devono.
+mappa, sblocco livelli, gelatina, raccolta, stelle, le vite del Banco di Prova e
+la vignetta ogni tre livelli si comportino come devono.
 
 `calibra.js` gioca ogni tipo di livello con un bot che sceglie la mossa migliore
 e riporta la percentuale di vittorie: serve a tenere i livelli difficili ma non
 impossibili.
+
+## Pubblicare le modifiche
+
+Il sito è su GitHub Pages, ramo `main`, cartella principale. Per aggiornarlo
+basta sostituire i file nel repository: dopo un minuto la pagina online cambia.
