@@ -173,6 +173,20 @@ async function main() {
   check('la tappa dice quanti livelli ci sono',
     (await evalIn('document.getElementById("tappa-num").textContent')).includes('1000'));
 
+  check('la fila mostra dieci capitoli',
+    (await evalIn('document.querySelectorAll("#capitoli-fila .capitolo").length')) === 10);
+  check('la tappa in corso segnata',
+    (await evalIn('document.querySelectorAll("#capitoli-fila .capitolo.is-ora").length')) === 1);
+  check('la tinta del capitolo arriva al titolo',
+    (await evalIn('getComputedStyle(document.querySelector(".tappa__info strong")).color'))
+      .indexOf('rgb') === 0);
+  check('cliccando un altro capitolo si cambia tappa',
+    await evalIn(`(function () {
+      document.querySelectorAll('#capitoli-fila .capitolo')[2].click();
+      return document.getElementById('tappa-nome').textContent;
+    })()`) === 'La spiaggia di caramello');
+  await evalIn("document.querySelectorAll('#capitoli-fila .capitolo')[0].click()");
+
   console.log('\n== si comincia a giocare ==');
   await evalIn("document.getElementById('btn-gioca').click()");
   await attesa(700);

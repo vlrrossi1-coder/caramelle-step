@@ -28,6 +28,26 @@
 
   function arrotonda50(v) { return Math.max(50, Math.round(v / 50) * 50); }
 
+  /* I numeri che decidono quanto è difficile un livello. Stanno qui, in un
+   * posto solo, perché il bilanciamento si fa cambiando questi e misurando con
+   * `node test/calibra.js`, non a naso. */
+  var TARATURA = {
+    mosse: 24,              // mosse al primo livello
+    mosseInFondo: 6,        // quante se ne tolgono scorrendo i mille livelli
+    obiettivoPunti: 1.8,   // quanta parte del punteggio atteso serve per vincere
+    puntoPerMossa: 130,     // quanto rende una mossa all'inizio
+    puntoCrescita: 90,      // quanto sale nei primi 40 livelli
+    puntoFondo: 90,         // quanto sale ancora verso il millesimo
+    raccogliBase: 18,
+    raccogliCrescita: 4,
+    raccogliMax: 23,
+    gelatinaBase: 13,
+    gelatinaCrescita: 5,
+    gelatinaMax: 18,
+    gelatinaMosse: 4,
+    gelatinaMosseCrescita: 3
+  };
+
   /* Macchia di gelatina: celle contigue, scelte a caso partendo da un seme.
    * Resta dentro l'anello 1..7: le celle sul bordo estremo del tabellone
    * stanno in pochissime combinazioni e diventano quasi impulibili. */
@@ -72,7 +92,7 @@
     var facce = (n > 12 && rnd() < 0.65) ? 6 : 5;
 
     // quante mosse: generose all'inizio, più strette alla fine
-    var mosse = Math.round(24 - 5 * t);
+    var mosse = Math.max(16, Math.round(TARATURA.mosse - TARATURA.mosseInFondo * t));
     if (n > 20 && rnd() < 0.2) { mosse -= 2; }
 
     // che tipo di obiettivo
@@ -82,24 +102,47 @@
       if (r < 0.24) { tipo = 'gelatina'; }
       else if (r < 0.58) { tipo = 'raccogli'; }
     }
-    if (tipo === 'gelatina') { mosse += 5 + Math.round(3 * t); }
+    if (tipo === 'gelatina') {
+      mosse += TARATURA.gelatinaMosse + Math.round(TARATURA.gelatinaMosseCrescita * t);
+    }
 
-    var perMossa = 130 + 90 * Math.min(1, (n - 1) / 40) + 90 * t;
+    var perMossa = TARATURA.puntoPerMossa +
+      TARATURA.puntoCrescita * Math.min(1, (n - 1) / 40) +
+      TARATURA.puntoFondo * t;
     var base = mosse * perMossa;
+
+    /* i primi dieci livelli sono il tutorial: chiedono meno, e si stringono
+     * piano piano fino alla difficoltà piena */
+    var rampa = n <= 10 ? 0.55 + 0.45 * ((n - 1) / 9) : 1;
 
     var obiettivo = { tipo: tipo, quantita: 0, faccia: 0 };
     var gelatina = null;
 
     if (tipo === 'punti') {
-      obiettivo.quantita = arrotonda50(base * 0.85);
+      obiettivo.quantita = arrotonda50(base * TARATURA.obiettivoPunti * rampa);
     } else if (tipo === 'gelatina') {
-      obiettivo.quantita = Math.min(16, Math.round(8 + 8 * t));
+      obiettivo.quantita = Math.min(TARATURA.gelatinaMax,
+        Math.round(TARATURA.gelatinaBase + TARATURA.gelatinaCrescita * t));
       gelatina = macchia(obiettivo.quantita, rnd);
       obiettivo.quantita = gelatina.length;
     } else {
-      obiettivo.quantita = Math.min(21, Math.round(7 + 14 * t));
+      obiettivo.quantita = Math.min(TARATURA.raccogliMax,
+        Math.round(TARATURA.raccogliBase + TARATURA.raccogliCrescita * t));
       obiettivo.faccia = Math.floor(rnd() * facce);
     }
+
+    /* Le stelle si misurano da quello che chiede il livello: la prima è
+     * l'obiettivo, la seconda un margine, la terza una partita davvero buona.
+     * Per gelatina e raccolta l'obiettivo non è in punti, quindi si parte dal
+     * punteggio atteso. */
+    var primoGradino = obiettivo.tipo === 'punti' ? obiettivo.quantita : base;
+    var stelle = [
+      arrotonda50(primoGradino),
+      arrotonda50(primoGradino * 1.22),
+      arrotonda50(primoGradino * 1.5)
+    ];
+    if (stelle[0] === stelle[1]) { stelle[1] = stelle[0] + 50; }
+    if (stelle[1] === stelle[2]) { stelle[2] = stelle[1] + 50; }
 
     return {
       numero: n,
@@ -108,11 +151,7 @@
       mosse: mosse,
       obiettivo: obiettivo,
       gelatina: gelatina,
-      stelle: [
-        arrotonda50(base * 0.85),
-        arrotonda50(base * 1.15),
-        arrotonda50(base * 1.45)
-      ]
+      stelle: stelle
     };
   }
 
@@ -131,6 +170,7 @@
   }
 
   return {
+    TARATURA: TARATURA,
     TOTALE: TOTALE,
     PER_CAPITOLO: PER_CAPITOLO,
     PER_PAGINA: PER_CAPITOLO,

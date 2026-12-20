@@ -314,6 +314,12 @@ window.GAME_CONFIG = {
     'Il treno di zucchero', 'La biblioteca', 'Il parco', 'La festa'
   ],
 
+  /* il colore di ogni capitolo: tinge la tappa, i nodi e la medaglietta */
+  tinte: [
+    '#ffb347', '#8fd694', '#ffcf6b', '#bfe4ff', '#a9d4ff',
+    '#ff9fb2', '#c9a2ff', '#ffd98a', '#9fe8c8', '#ff7aa8'
+  ],
+
   /* ---------------------------------------------------------------------
    * LE BATTUTE DELLA VIGNETTA. Dopo ogni 3 livelli vinti (3, 6, 9, 12...)
    * esce una tavola a fumetti con una di queste battute, pescate a caso

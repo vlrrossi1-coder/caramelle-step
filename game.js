@@ -13,6 +13,7 @@
   var COLS = CFG.colonne;
   var PEZZI = CFG.caramelle;
   var CAPITOLI = CFG.capitoli || ['Tappa'];
+  var TINTE = CFG.tinte || [];
   var SALVATAGGIO = 'caramelle-v1';
   var BONUS_MOSSA = 120;
 
@@ -24,6 +25,7 @@
   var mappaTitolo = document.getElementById('mappa-titolo');
   var mappaSottotitolo = document.getElementById('mappa-sottotitolo');
   var mappaNodi = document.getElementById('mappa-nodi');
+  var capitoliFila = document.getElementById('capitoli-fila');
   var tappaNome = document.getElementById('tappa-nome');
   var tappaNum = document.getElementById('tappa-num');
   var tappaPrev = document.getElementById('tappa-prev');
@@ -367,6 +369,32 @@
     }
   }
 
+  /* la scia: quattro granelli che corrono dal dolcetto verso il vicino,
+   * così lo scambio si legge come un movimento e non come un salto */
+  function scia(r1, c1, r2, c2, colore) {
+    var dr = (r2 - r1) * cellSize;
+    var dc = (c2 - c1) * cellSize;
+    for (var i = 0; i < 4; i++) {
+      var p = document.createElement('i');
+      p.className = 'scia';
+      p.style.left = (c1 * cellSize + cellSize / 2) + 'px';
+      p.style.top = (r1 * cellSize + cellSize / 2) + 'px';
+      var sfasamento = 0.18 + Math.random() * 0.22;
+      p.style.setProperty('--dx', (dc * sfasamento).toFixed(1) + 'px');
+      p.style.setProperty('--dy', (dr * sfasamento).toFixed(1) + 'px');
+      p.style.setProperty('--ritardo', (i * 24) + 'ms');
+      p.style.background = colore;
+      boardEl.appendChild(p);
+      setTimeout(function (nodo) { return function () { nodo.remove(); }; }(p), 460);
+    }
+  }
+
+  function coloreDi(tile) {
+    if (!tile) { return '#fff'; }
+    var faccia = PEZZI[tile.face % PEZZI.length];
+    return faccia ? (faccia.color || '#fff') : '#fff';
+  }
+
   /* ------------------------------------------------------------- cascate */
 
   async function risolviCascate(primo) {
@@ -397,6 +425,7 @@
 
       aggiornaHud();
       if (res.spots.length) { S.beep(1050, 0.16, 'triangle', 0.05); }
+      if (cascata > 1) { S.cascata(cascata); }
       if (cascata === 3) { toast('Combo ×3', true); }
       if (cascata === 5) { toast('Combo ×5', true); }
       if (cascata >= 7) { toast('Incredibile!', true); }
@@ -427,11 +456,21 @@
     busy = true;
     setSelected(null);
 
+    var elA = elements.get(a.id);
+    var elB = elements.get(b.id);
+    scia(r1, c1, r2, c2, coloreDi(a));
+    scia(r2, c2, r1, c1, coloreDi(b));
+    if (elA) { elA.classList.add('is-swapping'); }
+    if (elB) { elB.classList.add('is-swapping'); }
+
     board[r1][c1] = b;
     board[r2][c2] = a;
     renderAll(null);
 
     await wait(205);
+
+    if (elA) { elA.classList.remove('is-swapping'); }
+    if (elB) { elB.classList.remove('is-swapping'); }
 
     var res = E.resolve(board, { origin: [[r2, c2], [r1, c1]] });
 
@@ -440,8 +479,13 @@
       board[r2][c2] = b;
       renderAll(null);
       boardEl.classList.add('is-shaking');
-      setTimeout(function () { boardEl.classList.remove('is-shaking'); }, 340);
-      S.beep(170, 0.1, 'sine', 0.04);
+      setTimeout(function () { boardEl.classList.remove('is-shaking'); }, 320);
+      [elA, elB].forEach(function (nodo) {
+        if (!nodo) { return; }
+        nodo.classList.add('is-reject');
+        setTimeout(function () { nodo.classList.remove('is-reject'); }, 360);
+      });
+      S.rifiuto();
       await wait(240);
       busy = false;
       return;
@@ -451,7 +495,7 @@
     aggiornaHud();
     mosseBox.classList.add('is-tick');
     setTimeout(function () { mosseBox.classList.remove('is-tick'); }, 170);
-    S.beep(560, 0.08, 'sine', 0.05);
+    S.scambio();
 
     await risolviCascate(res);
     await fineTurno();
@@ -808,11 +852,58 @@
     return out;
   }
 
+  function tintaDi(capitolo) {
+    return TINTE[capitolo % TINTE.length] || '#ffb347';
+  }
+
+  /* la medaglietta di un capitolo: si riempie quando il capitolo è finito */
+  function disegnaCapitoli() {
+    if (!capitoliFila) { return; }
+    var sbloccato = progresso.sbloccato;
+    var paginaCorrente = tappa;
+    capitoliFila.textContent = '';
+
+    CAPITOLI.forEach(function (nome, i) {
+      var primo = i * 10 + 1;
+      var ultimo = primo + 9;
+      var fatto = sbloccato > ultimo;
+      var iniziato = sbloccato > primo;
+      var ora = i === paginaCorrente;
+
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'capitolo' +
+        (fatto ? ' is-fatto' : '') +
+        (iniziato && !fatto ? ' is-iniziato' : '') +
+        (ora ? ' is-ora' : '');
+      b.style.setProperty('--tinta', tintaDi(i));
+      b.title = nome + ' — livelli ' + primo + '–' + ultimo +
+        (fatto ? ' (finito)' : iniziato ? ' (in corso)' : ' (da sbloccare)');
+      b.setAttribute('aria-label', nome);
+      b.innerHTML = '<span class="capitolo__punto"></span>' +
+        '<span class="capitolo__num">' + (i + 1) + '</span>';
+      if (fatto) {
+        b.innerHTML += '<svg class="capitolo__spunta" viewBox="0 0 24 24" aria-hidden="true">' +
+          '<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" ' +
+          'stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      }
+      b.addEventListener('click', function () {
+        S.tasto();
+        tappa = i;
+        disegnaMappa();
+      });
+      capitoliFila.appendChild(b);
+    });
+  }
+
   function disegnaMappa() {
     var numeri = L.livelliDellaPagina(tappa);
     var sbloccato = progresso.sbloccato;
 
     tappaNome.textContent = CAPITOLI[tappa % CAPITOLI.length] || ('Tappa ' + (tappa + 1));
+    var tinta = tintaDi(tappa);
+    document.documentElement.style.setProperty('--tinta-capitolo', tinta);
+    disegnaCapitoli();
     if (numeri.length) {
       tappaNum.textContent = numeri[0] + ' – ' + numeri[numeri.length - 1] +
         ' di ' + L.TOTALE;
@@ -966,6 +1057,7 @@
       x0: ev.clientX, y0: ev.clientY,
       asse: null, vicino: null
     };
+    S.presa();
     try { boardEl.setPointerCapture(ev.pointerId); } catch (e) {}
   });
 

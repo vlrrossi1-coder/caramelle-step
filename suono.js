@@ -52,6 +52,28 @@ window.Suono = (function () {
       setTimeout(function () { api.beep(1110, 0.16, 'triangle', 0.055); }, 95);
     },
 
+    /** Prendere una caramella: un colpetto secco. */
+    presa: function () { api.beep(520, 0.045, 'sine', 0.05); },
+
+    /** Scambio riuscito: due note che salgono. */
+    scambio: function () {
+      api.beep(660, 0.06, 'sine', 0.055);
+      setTimeout(function () { api.beep(880, 0.08, 'sine', 0.05); }, 55);
+    },
+
+    /** Scambio rifiutato: tonfo che ricade. */
+    rifiuto: function () {
+      api.beep(190, 0.09, 'triangle', 0.055);
+      setTimeout(function () { api.beep(120, 0.15, 'triangle', 0.045); }, 70);
+    },
+
+    /** Una cascata: il trillo sale a ogni giro. */
+    cascata: function (passo) {
+      var f = 720 + Math.min(5, passo || 1) * 110;
+      api.beep(f, 0.07, 'triangle', 0.045);
+      setTimeout(function () { api.beep(f * 1.33, 0.09, 'sine', 0.04); }, 60);
+    },
+
     /** Circuito in corto. */
     errore: function () {
       api.beep(196, 0.16, 'sawtooth', 0.045);

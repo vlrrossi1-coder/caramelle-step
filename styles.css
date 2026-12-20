@@ -146,6 +146,7 @@ body {
 .tappa__info strong {
   display: block;
   font-size: 15px;
+  color: var(--tinta-capitolo, var(--ink));
   font-weight: 800;
   letter-spacing: -0.01em;
   white-space: nowrap;
@@ -182,6 +183,81 @@ body {
 .tappa__freccia:hover { background: rgba(255, 255, 255, 0.12); }
 .tappa__freccia:active { transform: scale(0.94); }
 .tappa__freccia:disabled { opacity: 0.28; cursor: default; }
+
+/* -------------------------------------------------------------- capitoli */
+
+.capitoli {
+  display: flex;
+  gap: 5px;
+  padding: 0 2px;
+  flex: 0 0 auto;
+}
+
+.capitolo {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 27px;
+  padding: 0;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.03);
+  color: rgba(255, 236, 207, 0.4);
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+  --tinta: #ffb347;
+}
+
+.capitolo__punto {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  flex: 0 0 auto;
+}
+
+.capitolo.is-iniziato {
+  color: rgba(255, 236, 207, 0.8);
+}
+
+.capitolo.is-iniziato .capitolo__punto {
+  background: var(--tinta);
+  box-shadow: 0 0 7px var(--tinta);
+}
+
+.capitolo.is-fatto {
+  color: #17141c;
+  background: var(--tinta);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.capitolo.is-fatto .capitolo__punto {
+  background: rgba(23, 20, 28, 0.5);
+  box-shadow: none;
+}
+
+.capitolo.is-ora {
+  border-color: var(--tinta);
+  box-shadow: 0 0 0 1px var(--tinta), 0 0 14px -4px var(--tinta);
+}
+
+.capitolo__spunta {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 9px;
+  height: 9px;
+  color: rgba(23, 20, 28, 0.75);
+  pointer-events: none;
+}
+
+.capitolo:active { transform: scale(0.96); }
 
 /* ----------------------------------------------------------------- mappa */
 
@@ -754,11 +830,11 @@ body {
   inset: -10%;
   background: repeating-linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.85) 0 3px,
-    transparent 3px 9px
+    rgba(255, 255, 255, 0.95) 0 4px,
+    transparent 4px 10px
   );
   mix-blend-mode: screen;
-  opacity: 0.9;
+  opacity: 1;
   pointer-events: none;
   z-index: 2;
 }
@@ -766,8 +842,8 @@ body {
 .tile--col .tile__inner::before {
   background: repeating-linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.85) 0 3px,
-    transparent 3px 9px
+    rgba(255, 255, 255, 0.95) 0 4px,
+    transparent 4px 10px
   );
 }
 
@@ -779,6 +855,19 @@ body {
     0 0 0 2px rgba(255, 255, 255, 0.75),
     0 0 16px 2px rgba(255, 221, 128, 0.8);
   animation: bomb-pulse 1.4s ease-in-out infinite;
+}
+
+/* la bomba ha un nucleo vero, non solo un alone */
+.tile--bomb .tile__inner::after {
+  content: "";
+  position: absolute;
+  inset: 27%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #fff 0%, #ffe3a0 34%, #b4453f 78%, #6d1f2c 100%);
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.9),
+    0 0 16px 3px rgba(255, 205, 110, 0.85);
+  pointer-events: none;
 }
 
 @keyframes bomb-pulse {
@@ -817,6 +906,42 @@ body {
   z-index: 6;
   box-shadow: 0 0 6px rgba(255, 255, 255, 0.35);
   animation: polvere-vola 520ms cubic-bezier(0.15, 0.7, 0.4, 1) forwards;
+}
+
+/* la scia di uno scambio: granelli che corrono verso il vicino */
+.scia {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 5;
+  box-shadow: 0 0 7px rgba(255, 255, 255, 0.4);
+  animation: scia-vola 380ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+  animation-delay: var(--ritardo, 0ms);
+}
+
+@keyframes scia-vola {
+  0%   { transform: translate(0, 0) scale(1); opacity: 0.95; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
+}
+
+/* i due dolcetti mentre si scambiano */
+.tile.is-swapping .tile__inner {
+  filter: brightness(1.14) saturate(1.06);
+}
+
+/* scambio rifiutato: molla, non scatto */
+.tile.is-reject .tile__inner {
+  animation: rimbalzo 340ms cubic-bezier(0.2, 1.5, 0.35, 1);
+}
+
+@keyframes rimbalzo {
+  0%   { transform: scale(1); }
+  32%  { transform: scale(0.88) rotate(-3deg); }
+  62%  { transform: scale(1.1) rotate(2deg); }
+  100% { transform: scale(1); }
 }
 
 @keyframes polvere-vola {

@@ -69,6 +69,14 @@ console.log('\n== crescendo di difficoltà ==');
 var primo = L.genera(1);
 var ultimo = L.genera(1000);
 check('il primo livello è abbordabile', primo.stelle[0] < 3500, primo.stelle[0]);
+check('la prima stella chiede quanto il livello',
+  primo.stelle[0] >= primo.obiettivo.quantita, primo.stelle[0] + ' vs ' + primo.obiettivo.quantita);
+check('le stelle salgono una per volta',
+  primo.stelle[0] < primo.stelle[1] && primo.stelle[1] < primo.stelle[2]);
+check('i primi livelli chiedono meno del decimo',
+  L.genera(1).obiettivo.quantita < L.genera(10).obiettivo.quantita);
+check('la taratura è esposta per poterla misurare',
+  !!L.TARATURA && typeof L.TARATURA.obiettivoPunti === 'number');
 check('l\'ultimo chiede più punti del primo', ultimo.stelle[2] > primo.stelle[2],
   primo.stelle[2] + ' -> ' + ultimo.stelle[2]);
 
