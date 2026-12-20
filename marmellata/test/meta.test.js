@@ -41,8 +41,8 @@ console.log('\n== sblocchi ==');
 
 const q = M.statoIniziale();
 check('all\'inizio si vede un barattolo', M.barattoliSbloccati(q).length === 1);
-q.totali.punti = 620;
-check('con 620 punti se ne vedono quattro', M.barattoliSbloccati(q).length === 4,
+q.totali.punti = 1150;
+check('con 1150 punti se ne vedono quattro', M.barattoliSbloccati(q).length === 4,
   M.barattoliSbloccati(q).map((b) => b.id).join(','));
 check('il prossimo barattolo è il successivo',
   M.barattoloDopo(q).prossimo.id === 'limone', M.barattoloDopo(q).prossimo.id);
@@ -123,6 +123,35 @@ check('una partita scarsa non sblocca barattoli', z2.barattoli.length === 0);
 check('il record non scende', z.totali.migliorPunteggio === 500);
 
 console.log('');
+console.log('\n== stagioni ==');
+
+const lun = new Date(2025, 11, 22, 12);
+const mer = new Date(2025, 11, 24, 12);
+const lunDopo = new Date(2025, 11, 29, 12);
+
+check('la stagione non cambia dentro la stessa settimana',
+  M.stagioneDi(lun).chiave === M.stagioneDi(mer).chiave);
+check('la stagione cambia il lunedi',
+  M.stagioneDi(lunDopo).chiave !== M.stagioneDi(lun).chiave);
+
+const s1 = M.statoIniziale();
+check('la stagione parte da zero', M.puntiStagione(s1, lun) === 0);
+M.aggiungiPuntiStagione(s1, 250, lun);
+check('i punti della stagione si sommano',
+  M.puntiStagione(s1, lun) === 250, M.puntiStagione(s1, lun));
+check('con 250 punti il barattolo è ancora chiuso',
+  M.stagioneSbloccata(s1, lun) === false);
+M.aggiungiPuntiStagione(s1, 200, lun);
+check('a 450 punti il barattolo della settimana è preso',
+  M.stagioneSbloccata(s1, lun) === true);
+check('la settimana dopo si riparte da zero',
+  M.puntiStagione(s1, lunDopo) === 0, M.puntiStagione(s1, lunDopo));
+check('la stagione ha un nome e un colore',
+  !!M.stagioneDi(lun).nome && /^#/.test(M.stagioneDi(lun).colore));
+check('i giorni che restano stanno fra 1 e 7',
+  M.stagioneDi(mer).giorniRimasti >= 1 && M.stagioneDi(mer).giorniRimasti <= 7,
+  M.stagioneDi(mer).giorniRimasti);
+
 console.log('----------------------------------------');
 console.log(pass + ' passati, ' + fail + ' falliti');
 process.exit(fail ? 1 : 0);

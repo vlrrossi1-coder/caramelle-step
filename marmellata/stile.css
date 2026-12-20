@@ -588,12 +588,114 @@ body {
 
 /* ------------------------------------------------------------------- dati */
 
+/* la home scorre tutta intera: meglio un dito che scorre di una lista
+   mozzata a metà */
+#schermata-home {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+}
+
+#schermata-home::-webkit-scrollbar { display: none; }
+
+#schermata-home > * { flex-shrink: 0; }
+
+#schermata-home .missioni {
+  flex: 0 0 auto;
+  max-height: none;
+  overflow: visible;
+}
+
+#schermata-home .vetrina {
+  max-height: none;
+  min-height: 132px;
+}
+
 /* la nota col link ai dati resta in fondo alla home, senza buchi in mezzo */
 #schermata-home .piede-nota { margin-top: auto; }
+
+/* il barattolo della settimana */
+.stagione {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: 62px 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 16px;
+  border: 1px solid var(--tinta-stagione, #f7c8ff);
+  background:
+    radial-gradient(120% 120% at 10% 0%, rgba(255, 255, 255, 0.09), transparent 60%),
+    rgba(255, 236, 207, 0.03);
+  --tinta-stagione: #f7c8ff;
+}
+
+.stagione[hidden] { display: none; }
+
+.stagione__arte { display: grid; place-items: center; }
+
+.stagione__arte svg {
+  height: 64px;
+  width: auto;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.45));
+}
+
+.stagione__testo { display: grid; gap: 2px; min-width: 0; }
+
+.stagione__etichetta {
+  font-family: var(--display);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tinta-stagione);
+}
+
+.stagione__nome {
+  font-family: var(--display);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.stagione__numeri {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--muta);
+  font-variant-numeric: tabular-nums;
+}
+
+.stagione__barra {
+  display: block;
+  height: 5px;
+  margin-top: 3px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+.stagione__barra i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  transition: width 300ms ease;
+}
+
+.stagione__nota {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: rgba(255, 236, 207, 0.55);
+}
+
+.stagione.is-preso {
+  box-shadow: 0 0 0 1px var(--tinta-stagione), 0 0 18px -6px var(--tinta-stagione);
+}
 
 /* la vetrina del prossimo barattolo in home */
 .vetrina {
   flex: 1 1 auto;
+  max-height: 34vh;
   display: grid;
   grid-template-columns: 92px 1fr;
   align-items: center;

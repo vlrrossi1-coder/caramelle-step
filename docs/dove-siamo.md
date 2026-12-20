@@ -39,24 +39,25 @@ il 5, l'arte dipinta e l'audio registrato.
 
 | # | Cosa | Ore | Note |
 |---|---|---|---|
-| 1 | Scia e rimbalzo: il dolcetto lascia una traccia quando scambia, e torna indietro con una molla quando lo scambio non vale | 2-3 | solo CSS e un po' di JS, nessun asset |
-| 2 | Scacchiera appena visibile sotto le caramelle + bordo netto sulle speciali | 2-4 | migliora la lettura a colpo d'occhio |
-| 3 | Scoppio più netto: lampo bianco breve, coriandoli veri, non fantasmi grigi | 3-4 | tocca `styles.css` e la funzione che pulisce i tris |
-| 4 | Curva dei livelli con `calibra.js`: obiettivi e mosse ritarati perché il bot vinca il 70-80% delle volte, non il 92% | 4-8 | è la parte che decide se il gioco è noioso o no |
-| 5 | Capitoli veri: 10 tappe con nome, colore e una decorazione che si sblocca | 6-10 | dati e mappa, nessuna nuova meccanica |
-| 6 | Suoni per gesto: presa, scambio, scambio rifiutato, cascata | 3-5 | sintetizzati come gli altri, si possono rifare in studio dopo |
-| 7 | Prova su telefono vero: touch, aree sicure, prestazioni a 60 fps | 2-4 | serve un telefono in mano, non un emulatore |
+| 1 | Scia e rimbalzo nello scambio | ✅ fatto |
+| 2 | Scacchiera sotto le caramelle, strisce e bombe più nette | ✅ fatto |
+| 3 | Scoppio più netto e coriandoli | ✅ fatto |
+| 4 | Curva dei livelli con `calibra.js`: bot attento da 100/98/92% a 78/93/85%, stelle ricalcolate sull'obiettivo | ✅ fatto |
+| 5 | Capitoli veri: dieci medagliette con nome, tinta e spunta | ✅ fatto |
+| 6 | Suoni per gesto: presa, scambio, rifiuto, cascata | ✅ fatto |
+| 7 | Prova su telefono vero: touch, aree sicure, 60 fps | ⛔ serve un telefono in mano |
 
-Totale onesto per il 6/10: **15-25 ore**. Per l'8/10 bisogna aggiungere arte
-dipinta e audio registrato, che non sono lavoro di codice.
+Il primo giro di roadmap è chiuso. Cosa resta davvero per il 6/10 pieno: la
+prova su un telefono vero (touch e prestazioni) e almeno venti partite guardate
+con qualcuno che non sei tu.
 
 ## Le stesse cose per Marmellata
 
 | # | Cosa | Ore |
 |---|---|---|
-| 1 | 3 storyboard di clip verticali, con watermark e CTA | 4-6 |
-| 2 | Bilanciamento delle 12 soglie dei barattoli sui dati veri dei tester | 3-5 |
-| 3 | Una stagione finta (barattolo a tempo) per vedere se il loop regge | 5-8 |
+| 1 | 3 storyboard di clip verticali + marchio sulle clip | ✅ fatto (`docs/storyboard-clip.md`) |
+| 2 | Soglie dei barattoli misurate con `test/bilancio.js` | ✅ fatto (0 → 9 900 punti, ~31 sessioni) |
+| 3 | Barattolo della settimana, con conto alla rovescia | ✅ fatto |
 
 ## Cosa non posso fare da qui
 

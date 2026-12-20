@@ -152,6 +152,12 @@
   var homeBarattoliEl = document.getElementById('home-barattoli');
   var collGridEl = document.getElementById('coll-grid');
   var collNotaEl = document.getElementById('coll-nota');
+  var stagioneEl = document.getElementById('home-stagione');
+  var stagioneArteEl = document.getElementById('stagione-arte');
+  var stagioneNomeEl = document.getElementById('stagione-nome');
+  var stagioneNumeriEl = document.getElementById('stagione-numeri');
+  var stagioneBarraEl = document.getElementById('stagione-barra');
+  var stagioneNotaEl = document.getElementById('stagione-nota');
   var vetrinaEl = document.getElementById('home-vetrina');
   var vetrinaArteEl = document.getElementById('vetrina-arte');
   var vetrinaNomeEl = document.getElementById('vetrina-nome');
@@ -225,6 +231,32 @@
     homeBarattoliEl.textContent = sbloccati.length + '/' + META.BARATTOLI.length;
     disegnaMissioni();
     disegnaVetrina();
+    disegnaStagione();
+  }
+
+  /* il barattolo della settimana: cambia ogni lunedì e va preso in fretta */
+  function disegnaStagione() {
+    if (!stagioneEl) { return; }
+    var st = META.stagioneDi(new Date());
+    var punti = META.puntiStagione(progressi, new Date());
+    var preso = punti >= st.soglia;
+
+    stagioneEl.hidden = false;
+    stagioneEl.classList.toggle('is-preso', preso);
+    stagioneEl.style.setProperty('--tinta-stagione', st.colore);
+    stagioneArteEl.innerHTML = window.MarmellataBarattoli
+      ? window.MarmellataBarattoli.disegna('stagione-' + st.id, st.colore, st.nome, preso)
+      : '';
+    stagioneNomeEl.textContent = st.nome;
+    stagioneNumeriEl.textContent = Math.min(punti, st.soglia) + ' / ' + st.soglia + ' punti';
+    stagioneNotaEl.textContent = preso
+      ? 'preso questa settimana'
+      : 'resta' + (st.giorniRimasti === 1 ? ' 1 giorno' : 'no ' + st.giorniRimasti + ' giorni');
+    if (stagioneBarraEl) {
+      stagioneBarraEl.style.width =
+        (Math.min(1, punti / st.soglia) * 100).toFixed(1) + '%';
+      stagioneBarraEl.style.background = st.colore;
+    }
   }
 
   /* la vetrina in home: il prossimo vasetto, per far venire voglia di prenderlo */
@@ -433,6 +465,7 @@
       fusioni: stato.fusioni,
       catena: stato.catenaMassima
     });
+    META.aggiungiPuntiStagione(progressi, stato.punteggio);
     salva();
 
     finePuntiEl.textContent = String(stato.punteggio);
@@ -452,6 +485,26 @@
 
     fineEl.hidden = false;
     if (esito.barattoli.length || esito.missioni.length) { Suono.moneta(); }
+  }
+
+  /* il marchio sulle clip: compare solo mentre si registra, così il video che
+   * gira in chat dice da dove viene */
+  function disegnaMarchio() {
+    var w = tela.clientWidth || 0;
+    var h = tela.clientHeight || 0;
+    if (!w || !h) { return; }
+    ctx.save();
+    ctx.globalAlpha = 0.9;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = '600 11px system-ui, -apple-system, Segoe UI, sans-serif';
+    ctx.fillStyle = 'rgba(255, 236, 207, 0.86)';
+    ctx.fillText('marmellata', w - 14, h - 12);
+    ctx.beginPath();
+    ctx.arc(w - 14 - ctx.measureText('marmellata').width - 8, h - 15.5, 3, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255, 168, 120, 0.95)';
+    ctx.fill();
+    ctx.restore();
   }
 
   /* ---------------------------------------------------------------- disegno */
@@ -681,6 +734,8 @@
     ctx.fillRect(b.x0 + 1, b.y0 + 10, 46, b.y1 - b.y0 - 20);
 
     ctx.restore();
+
+    if (clip && clip.rec && clip.rec.state === 'recording') { disegnaMarchio(); }
   }
 
   /* ----------------------------------------------------------------- ciclo */

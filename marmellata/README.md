@@ -30,6 +30,8 @@ richiedono persone e soldi (dipinti a mano, registrazioni in studio, UA).
 - **Missioni**: tre obiettivi per partita che pagano monete una volta sola.
 - **Salva clip**: gli ultimi 12 secondi di gioco in un file `.webm` da mandare a
   qualcuno. È il pezzo virale della roadmap, in versione grezza.
+- **Barattolo della settimana**: cambia ogni lunedì, si sblocca con 400 punti
+  nella settimana e poi sparisce. C'è un conto alla rovescia, sul serio.
 - **Dati del test**: schermata nascosta dietro il link in fondo alla home.
   Conta avvii, partite, rigiocate, acquisti, clip, durata media, punteggio
   mediano e si esporta in JSON. Tutto in `localStorage`, niente server.
@@ -65,14 +67,15 @@ richiedono persone e soldi (dipinti a mano, registrazioni in studio, UA).
 
 ```bash
 node test/motore.test.js   # 26: fisica, fusioni, catene, sconfitta
-node test/meta.test.js     # 42: sblocchi, acquisti, missioni, monete
+node test/meta.test.js     # 51: sblocchi, acquisti, missioni, monete, stagioni
 node test/pwa.test.js      # 28: manifest, service worker, icone, file del pacchetto
 node test/drive.mjs        # 47: tutto il gioco in Chrome vero, dati compresi
+node test/bilancio.js      # misura il ritmo: 200 partite di un bot distratto
 node test/shots.mjs        # sette schermate in .shot-*.png
 node test/live.mjs <url>   # 18: il gioco pubblicato su GitHub Pages
 ```
 
-**161 test** in totale: 143 in locale, 18 sul sito pubblicato. `drive.mjs` apre Chrome davvero, clicca i pulsanti,
+**170 test** in totale: 152 in locale, 18 sul sito pubblicato. `drive.mjs` apre Chrome davvero, clicca i pulsanti,
 fonde gelatine, compra una miglioria, apre la schermata dati, esporta il JSON,
 azzera e controlla che la vetrina mostri il barattolo giusto.
 

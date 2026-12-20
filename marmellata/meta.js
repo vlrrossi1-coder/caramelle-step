@@ -14,17 +14,17 @@
   // ognuno si sblocca a una soglia di "punti totali accumulati in carriera"
   var BARATTOLI = [
     { id: 'crema',      nome: 'Crema',           colore: '#ffe0b0', soglia: 0,    etichetta: 'la prima' },
-    { id: 'lampone',    nome: 'Lampone',         colore: '#ff6f8d', soglia: 120,  etichetta: 'confettura' },
-    { id: 'pistacchio', nome: 'Pistacchio',      colore: '#a8d96b', soglia: 300,  etichetta: 'verde' },
-    { id: 'mirtillo',   nome: 'Mirtillo',        colore: '#7b86ef', soglia: 550,  etichetta: 'blu' },
-    { id: 'limone',     nome: 'Limone',          colore: '#ffd75e', soglia: 850,  etichetta: 'giallo' },
-    { id: 'cioccolato', nome: 'Cioccolato',      colore: '#b07446', soglia: 1250, etichetta: 'fondo' },
-    { id: 'pesca',      nome: 'Pesca',           colore: '#ffb08a', soglia: 1750, etichetta: 'estate' },
-    { id: 'menta',      nome: 'Menta',           colore: '#8ef0d0', soglia: 2350, etichetta: 'fresca' },
-    { id: 'vaniglia',   nome: 'Vaniglia',        colore: '#f3e7c8', soglia: 3100, etichetta: 'classica' },
-    { id: 'ribes',      nome: 'Ribes',           colore: '#e0577f', soglia: 4000, etichetta: 'acidula' },
-    { id: 'ambra',      nome: 'Ambra',           colore: '#ffb347', soglia: 5200, etichetta: 'rara' },
-    { id: 'notte',      nome: 'Notte stellata',  colore: '#5b6ee8', soglia: 7000, etichetta: 'di lusso' }
+    { id: 'lampone',    nome: 'Lampone',         colore: '#ff6f8d', soglia: 300,  etichetta: 'confettura' },
+    { id: 'pistacchio', nome: 'Pistacchio',      colore: '#a8d96b', soglia: 650,  etichetta: 'verde' },
+    { id: 'mirtillo',   nome: 'Mirtillo',        colore: '#7b86ef', soglia: 1100,  etichetta: 'blu' },
+    { id: 'limone',     nome: 'Limone',          colore: '#ffd75e', soglia: 1600,  etichetta: 'giallo' },
+    { id: 'cioccolato', nome: 'Cioccolato',      colore: '#b07446', soglia: 2250, etichetta: 'fondo' },
+    { id: 'pesca',      nome: 'Pesca',           colore: '#ffb08a', soglia: 3050, etichetta: 'estate' },
+    { id: 'menta',      nome: 'Menta',           colore: '#8ef0d0', soglia: 4000, etichetta: 'fresca' },
+    { id: 'vaniglia',   nome: 'Vaniglia',        colore: '#f3e7c8', soglia: 5100, etichetta: 'classica' },
+    { id: 'ribes',      nome: 'Ribes',           colore: '#e0577f', soglia: 6400, etichetta: 'acidula' },
+    { id: 'ambra',      nome: 'Ambra',           colore: '#ffb347', soglia: 8000, etichetta: 'rara' },
+    { id: 'notte',      nome: 'Notte stellata',  colore: '#5b6ee8', soglia: 9900, etichetta: 'di lusso' }
   ];
 
   /* -------------------------------------------------------- migliorie (3) */
@@ -63,6 +63,65 @@
 
   /* ------------------------------------------------------------- utility */
 
+  /* ------------------------------------------------------------ stagioni */
+
+  /* Un barattolo a tempo: cambia ogni lunedì, si sblocca accumulando punti
+   * nella settimana e poi sparisce. Serve a dare un motivo per tornare. */
+  var STAGIONI = [
+    { id: 'zucchero',  nome: 'Zucchero filato', colore: '#f7c8ff' },
+    { id: 'cannella',  nome: 'Cannella',        colore: '#e2a06a' },
+    { id: 'melograno', nome: 'Melograno',       colore: '#e2536c' },
+    { id: 'zenzero',   nome: 'Zenzero',         colore: '#ffe6a7' }
+  ];
+  var SOGLIA_STAGIONE = 400;
+  var GIORNO = 86400000;
+
+  function lunediDi(data) {
+    var d = new Date(Date.UTC(
+      (data || new Date()).getFullYear(),
+      (data || new Date()).getMonth(),
+      (data || new Date()).getDate()
+    ));
+    var giorno = (d.getUTCDay() + 6) % 7;   // lunedì = 0
+    d.setUTCDate(d.getUTCDate() - giorno);
+    return d;
+  }
+
+  function stagioneDi(data) {
+    var lunedi = lunediDi(data);
+    var chiave = lunedi.toISOString().slice(0, 10);
+    var numero = Math.floor(lunedi.getTime() / (7 * GIORNO));
+    var s = STAGIONI[Math.abs(numero) % STAGIONI.length];
+    return {
+      id: s.id,
+      nome: s.nome,
+      colore: s.colore,
+      soglia: SOGLIA_STAGIONE,
+      chiave: chiave,
+      giorniRimasti: 7 - ((new Date(data || new Date()).getDay() + 6) % 7)
+    };
+  }
+
+  function puntiStagione(progressi, data) {
+    var chiave = stagioneDi(data).chiave;
+    var st = progressi && progressi.stagione;
+    if (!st || st.chiave !== chiave) { return 0; }
+    return st.punti || 0;
+  }
+
+  function aggiungiPuntiStagione(progressi, punti, data) {
+    var chiave = stagioneDi(data).chiave;
+    if (!progressi.stagione || progressi.stagione.chiave !== chiave) {
+      progressi.stagione = { chiave: chiave, punti: 0 };
+    }
+    progressi.stagione.punti += Math.max(0, Math.round(punti || 0));
+    return progressi.stagione.punti;
+  }
+
+  function stagioneSbloccata(progressi, data) {
+    return puntiStagione(progressi, data) >= stagioneDi(data).soglia;
+  }
+
   function statoIniziale() {
     return {
       totali: { partite: 0, punti: 0, fusioni: 0, catene: 0, migliorPunteggio: 0 },
@@ -70,6 +129,7 @@
       migliorie: { mano: 0, generosa: 0, fortunata: 0 },
       missioni: {},
       barattoli: { crema: true },
+      stagione: null,
       visto: false
     };
   }
@@ -82,6 +142,9 @@
     base.migliorie = Object.assign(base.migliorie, dati.migliorie || {});
     base.missioni = dati.missioni || {};
     base.barattoli = Object.assign({ crema: true }, dati.barattoli || {});
+    base.stagione = dati.stagione && dati.stagione.chiave
+      ? { chiave: dati.stagione.chiave, punti: dati.stagione.punti || 0 }
+      : null;
     base.visto = !!dati.visto;
     return base;
   }
@@ -213,6 +276,12 @@
     modificatori: modificatori,
     missioniVinte: missioniVinte,
     segnaMissioni: segnaMissioni,
-    chiudiPartita: chiudiPartita
+    chiudiPartita: chiudiPartita,
+    STAGIONI: STAGIONI,
+    SOGLIA_STAGIONE: SOGLIA_STAGIONE,
+    stagioneDi: stagioneDi,
+    puntiStagione: puntiStagione,
+    aggiungiPuntiStagione: aggiungiPuntiStagione,
+    stagioneSbloccata: stagioneSbloccata
   };
 });
