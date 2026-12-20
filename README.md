@@ -72,6 +72,28 @@ per continuare. Ce ne sono 50 e poi ricominciano, come le tappe.
 Servono a spezzare il ritmo: si vince, ci si ferma un secondo, si sorride, si
 riparte.
 
+## Il quaderno
+
+Il pulsante tondo con la coppa, in alto nella mappa, apre **il quaderno**: sei
+contatori (livelli vinti, partite, stelle, vite guadagnate, prove superate,
+vignette viste) e dieci medaglie che si sbloccano da sole al raggiungimento
+della soglia, con l'avviso in partita.
+
+Le soglie sono in `config.js` sotto `medaglie`: basta cambiare `soglia` o
+aggiungere una voce con un `tipo` fra `vinte`, `stelle`, `vite`, `prove`,
+`serie`, `tavole`, `partite`.
+
+## Installarlo sul telefono
+
+Aprendo il gioco da GitHub Pages (o da qualsiasi indirizzo `https`), il browser
+offre di aggiungerlo alla schermata Home. Da lì si apre a schermo pieno, senza
+barra degli indirizzi, e funziona **anche senza rete**: il service worker
+(`sw.js`) tiene una copia dei file e prova prima la rete, così un aggiornamento
+si vede subito.
+
+Su iPhone: Safari → Condividi → *Aggiungi a Home*. Su Android: Chrome → menu →
+*Installa app*.
+
 ## Cosa si può cambiare (file `config.js`)
 
 | Cosa | Dove |
@@ -129,6 +151,9 @@ Il gioco è pensato per il telefono: si apre a schermo pieno, si gioca col dito.
   simbolo (♥ ● ★ ▲ ◆ ✚) a chi confonde i colori.
 - **La mappa** è una serpentina di zucchero: si percorre la fila in alto da
   sinistra a destra, si scende e si torna indietro.
+- **Il movimento** ha un suo ritmo: la caramella si gonfia di luce e scoppia
+  lasciando quattro granelli di polvere, la caduta ha un peso suo, e da tre
+  combinazioni in fila il numero della combo batte al centro dello schermo.
 
 ## I file
 
@@ -141,27 +166,33 @@ Il gioco è pensato per il telefono: si apre a schermo pieno, si gioca col dito.
 | `game.js` | mappa, partita, obiettivi, vite, vignetta, animazioni |
 | `prova.js` | il Banco di Prova: le schermate del quiz |
 | `suono.js` | i bip generati al volo |
+| `sw.js` | il service worker: gioco offline e installabile |
 | `styles.css` | la veste grafica |
 | `caratteri-fredoka.css` | il carattere dei titoli, incorporato |
 | `caratteri-nunito.css` | il carattere dei testi, incorporato |
 | `assets/fonts/` | i caratteri interi, sorgente (Fredoka, Nunito) |
 | `styles-banco.css` | la veste del Banco di Prova |
 | `test/` | i test automatici |
+| `manifest.webmanifest` | nome, icona e schermo pieno per l'installazione |
 
 ## Controllare che sia tutto a posto
 
 ```bash
 node test/engine.test.js   # 24 test sul motore del match-3
 node test/livelli.test.js  # 18 test sui 1000 livelli generati
-node test/drive.mjs        # 55 test veri in Chrome: clic, mappa, obiettivi,
-                           # banco di prova e vignette
-node test/shots.mjs        # scatta 5 schermate del gioco per guardarlo
+node test/drive.mjs        # 63 test veri in Chrome: clic, mappa, obiettivi,
+                           # banco di prova, vignette, statistiche e medaglie
+node test/pwa.test.js      # 24 test su manifest, service worker e icone
+node test/shots.mjs        # scatta 6 schermate del gioco per guardarlo
 node test/calibra.js       # simula centinaia di partite e misura la difficoltà
 ```
 
 `drive.mjs` apre Chrome da solo, clicca davvero sulle caramelle e controlla che
-mappa, sblocco livelli, gelatina, raccolta, stelle, le vite del Banco di Prova e
-la vignetta ogni tre livelli si comportino come devono.
+mappa, sblocco livelli, gelatina, raccolta, stelle, le vite del Banco di Prova,
+la vignetta ogni tre livelli e le medaglie si comportino come devono.
+`pwa.test.js` controlla invece che il manifest sia valido, che il service worker
+elenchi file che esistono davvero e che nessun pulsante sia decorato con una
+emoji al posto di un'icona disegnata.
 
 `calibra.js` gioca ogni tipo di livello con un bot che sceglie la mossa migliore
 e riporta la percentuale di vittorie: serve a tenere i livelli difficili ma non

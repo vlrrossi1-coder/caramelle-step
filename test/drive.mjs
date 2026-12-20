@@ -390,6 +390,30 @@ async function main() {
   check('la vignetta si chiude', (await evalIn('window.__dolcetti.vignetta()')).visibile === false);
 
   console.log('');
+  console.log('== statistiche e medaglie ==');
+  const st1 = await evalIn('window.__dolcetti.statistiche()');
+  check('le vittorie si contano', st1.stats.vinte >= 1, st1.stats.vinte);
+  check('la prima medaglia è già arrivata', st1.medaglie.indexOf('prima') >= 0,
+    st1.medaglie.join(','));
+  check('la vignetta è contata', st1.stats.tavole >= 1, st1.stats.tavole);
+
+  await evalIn("document.getElementById('btn-mappa').click()");
+  await attesa(500);
+  await evalIn("document.getElementById('btn-stat').click()");
+  await attesa(400);
+  check('il pannello si apre', (await evalIn('window.__dolcetti.statistiche()')).aperto === true);
+  check('il pannello elenca sei righe',
+    await evalIn("document.querySelectorAll('#stat-righe .stat-riga').length") === 6);
+  check('ci sono dieci medaglie',
+    await evalIn("document.querySelectorAll('#stat-medaglie .medaglia').length") === 10);
+  check('la medaglia presa è segnata',
+    await evalIn("document.querySelectorAll('#stat-medaglie .medaglia.is-presa').length") >= 1);
+
+  await evalIn("document.getElementById('btn-stat-chiudi').click()");
+  await attesa(350);
+  check('il pannello si chiude', (await evalIn('window.__dolcetti.statistiche()')).aperto === false);
+
+  console.log('');
   console.log('== livello che si perde ==');
   await evalIn(`(() => {
     const orig = window.Livelli.genera;
@@ -442,7 +466,8 @@ async function main() {
     (e.method === 'Runtime.consoleAPICalled' && e.params.type === 'error'));
   const rumore = errori
     .map((e) => JSON.stringify(e.params).slice(0, 160))
-    .filter((t) => !/photos\//.test(t) && !/Failed to load resource/.test(t) && !/ERR_FILE_NOT_FOUND/.test(t));
+    .filter((t) => !/photos\//.test(t) && !/Failed to load resource/.test(t) &&
+      !/ERR_FILE_NOT_FOUND/.test(t) && !/manifest/.test(t) && !/origin 'null'/.test(t));
   check('nessun errore JavaScript', rumore.length === 0, rumore.join(' | '));
 
   // scatto finale della mappa con le stelle

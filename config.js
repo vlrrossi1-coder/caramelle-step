@@ -372,6 +372,25 @@ window.GAME_CONFIG = {
     "Ho spolverato la polvere: si è arrabbiata ed è andata via."
   ],
 
+  /* ---------------------------------------------------------------------
+   * LE MEDAGLIE. Si sbloccano da sole quando il numero raggiunto arriva
+   * alla soglia. tipo: 'vinte' livelli vinti, 'stelle' stelle raccolte,
+   * 'vite' vite guadagnate al banco, 'prove' prove superate, 'serie' sfida
+   * più lunga vinta, 'tavole' vignette viste, 'partite' partite giocate.
+   * ------------------------------------------------------------------- */
+  medaglie: [
+    { id: 'prima',     nome: 'Prima caramella', testo: 'Vinci il primo livello',        tipo: 'vinte',   soglia: 1 },
+    { id: 'dieci',     nome: 'Dieci e lode',    testo: 'Vinci 10 livelli',               tipo: 'vinte',   soglia: 10 },
+    { id: 'cinquanta', nome: 'Mezzo secolo',    testo: 'Vinci 50 livelli',               tipo: 'vinte',   soglia: 50 },
+    { id: 'cento',     nome: 'Centenario',      testo: 'Vinci 100 livelli',              tipo: 'vinte',   soglia: 100 },
+    { id: 'stelle50',  nome: 'Stelle sparse',   testo: 'Raccogli 50 stelle',             tipo: 'stelle',  soglia: 50 },
+    { id: 'stelle150', nome: 'Cielo pulito',    testo: 'Raccogli 150 stelle',            tipo: 'stelle',  soglia: 150 },
+    { id: 'vite10',    nome: 'Officina',        testo: 'Guadagna 10 vite al banco',      tipo: 'vite',    soglia: 10 },
+    { id: 'prove30',   nome: 'Vecchio ingegnere', testo: 'Supera 30 prove',              tipo: 'prove',   soglia: 30 },
+    { id: 'serie5',    nome: 'Cinque di fila',  testo: 'Vinci la sfida da 5 prove',      tipo: 'serie',   soglia: 5 },
+    { id: 'tavole10',  nome: 'Spettatore',      testo: 'Guarda 10 vignette',             tipo: 'tavole',  soglia: 10 }
+  ],
+
   complimenti: [
     'Bravo! 🎉',
     'Che occhio! 👏',

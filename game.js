@@ -63,6 +63,12 @@
   var vignettaTesto = document.getElementById('vignetta-testo');
   var btnVignetta = document.getElementById('btn-vignetta');
 
+  var statsPannello = document.getElementById('statistiche');
+  var statRighe = document.getElementById('stat-righe');
+  var statMedaglie = document.getElementById('stat-medaglie');
+  var btnStat = document.getElementById('btn-stat');
+  var btnStatChiudi = document.getElementById('btn-stat-chiudi');
+
   /* ---------------------------------------------------------------- stato */
 
   var board = [];
@@ -90,13 +96,17 @@
   var mazzoBattute = [];
   var tavole = 0;
 
+  var stats = { partite: 0, vinte: 0, stelle: 0, vite: 0, prove: 0, serie: 0, tavole: 0 };
+  var medagliePrese = {};
+
   /* -------------------------------------------------------------- utility */
 
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
-  function toast(testo) {
+  function toast(testo, forte) {
     toastEl.textContent = testo;
     toastEl.hidden = false;
+    toastEl.classList.toggle('is-forte', !!forte);
     toastEl.classList.remove('is-on');
     void toastEl.offsetWidth;
     toastEl.classList.add('is-on');
@@ -329,6 +339,35 @@
     aggiornaHud();
   }
 
+  /* --------------------------------------------------------------- stelle */
+
+  var STELLA_PIENA = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M12 3.3l2.75 5.6 6.15.9-4.45 4.35 1.05 6.15L12 17.4l-5.5 2.9 ' +
+    '1.05-6.15L3.1 9.8l6.15-.9z" fill="currentColor"/></svg>';
+
+  var STELLA_VUOTA = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M12 3.3l2.75 5.6 6.15.9-4.45 4.35 1.05 6.15L12 17.4l-5.5 2.9 ' +
+    '1.05-6.15L3.1 9.8l6.15-.9z" fill="none" stroke="currentColor" stroke-width="1.6" ' +
+    'stroke-linejoin="round"/></svg>';
+
+  /* ------------------------------------------------------- polvere di zucchero */
+
+  function polvere(r, c, colore) {
+    for (var i = 0; i < 4; i++) {
+      var p = document.createElement('i');
+      p.className = 'polvere';
+      var ang = (i / 4) * Math.PI * 2 + Math.random() * 0.7;
+      var dist = cellSize * (0.5 + Math.random() * 0.55);
+      p.style.left = (c * cellSize + cellSize / 2) + 'px';
+      p.style.top = (r * cellSize + cellSize / 2) + 'px';
+      p.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(1) + 'px');
+      p.style.setProperty('--dy', (Math.sin(ang) * dist + cellSize * 0.3).toFixed(1) + 'px');
+      p.style.background = colore;
+      boardEl.appendChild(p);
+      setTimeout(function () { p.remove(); }, 540);
+    }
+  }
+
   /* ------------------------------------------------------------- cascate */
 
   async function risolviCascate(primo) {
@@ -345,6 +384,10 @@
         if (gel && gel[cell[0]][cell[1]]) { gel[cell[0]][cell[1]] = 0; }
         var el = t && elements.get(t.id);
         if (el) { el.classList.add('is-clearing'); }
+        if (t) {
+          var faccia = CFG.caramelle[t.face % CFG.caramelle.length];
+          polvere(cell[0], cell[1], faccia ? faccia.color : '#fff');
+        }
       });
 
       res.spots.forEach(function (s) {
@@ -355,9 +398,9 @@
 
       aggiornaHud();
       if (res.spots.length) { S.beep(1050, 0.16, 'triangle', 0.05); }
-      if (cascata === 3) { toast('Combo x3!'); }
-      if (cascata === 5) { toast('Combo x5!'); }
-      if (cascata >= 7) { toast('Incredibile!'); }
+      if (cascata === 3) { toast('Combo ×3', true); }
+      if (cascata === 5) { toast('Combo ×5', true); }
+      if (cascata >= 7) { toast('Incredibile!', true); }
 
       await wait(175);
 
@@ -450,7 +493,7 @@
     for (var i = 0; i < 3; i++) {
       var s = document.createElement('span');
       s.className = 'star' + (i < stelle ? ' is-on' : '');
-      s.textContent = '★';
+      s.innerHTML = STELLA_PIENA;
       cardStars.appendChild(s);
       if (i < stelle) {
         (function (nodo, k) {
@@ -491,6 +534,11 @@
 
     progresso.stelle[n] = Math.max(progresso.stelle[n] || 0, stelle);
     if (n < L.TOTALE && n + 1 > progresso.sbloccato) { progresso.sbloccato = n + 1; }
+
+    stats.partite++;
+    stats.vinte++;
+    stats.stelle = contaStelle();
+    controllaMedaglie();
     salva();
     aggiornaHud();
 
@@ -522,6 +570,8 @@
   }
 
   function sconfitta() {
+    stats.partite++;
+    salva();
     S.beep(320, 0.18, 'sine', 0.05);
     setTimeout(function () { S.beep(240, 0.22, 'sine', 0.05); }, 170);
 
@@ -532,7 +582,7 @@
       dettaglio: descriviObiettivo() + ' · punti ' + punti.toLocaleString('it-IT'),
       primario: vite > 0
         ? {
-            testo: '♥ Usa una vita · +' + ((CFG.vite && CFG.vite.mossePerVita) || 5) + ' mosse',
+            testo: 'Usa una vita · +' + ((CFG.vite && CFG.vite.mossePerVita) || 5) + ' mosse',
             azione: usaVita
           }
         : { testo: 'Riprova', azione: function () { iniziaLivello(livello.numero); } },
@@ -543,12 +593,94 @@
     });
   }
 
+  /* ------------------------------------------------------------ statistiche */
+
+  function contaStelle() {
+    var t = 0;
+    Object.keys(progresso.stelle).forEach(function (k) { t += progresso.stelle[k] || 0; });
+    return t;
+  }
+
+  function valoreMedaglia(m) {
+    if (m.tipo === 'vinte') { return stats.vinte; }
+    if (m.tipo === 'stelle') { return stats.stelle; }
+    if (m.tipo === 'vite') { return stats.vite; }
+    if (m.tipo === 'prove') { return stats.prove; }
+    if (m.tipo === 'serie') { return stats.serie; }
+    if (m.tipo === 'tavole') { return stats.tavole; }
+    if (m.tipo === 'partite') { return stats.partite; }
+    return 0;
+  }
+
+  function controllaMedaglie() {
+    var lista = CFG.medaglie || [];
+    var nuova = null;
+    lista.forEach(function (m) {
+      if (medagliePrese[m.id]) { return; }
+      if (valoreMedaglia(m) >= m.soglia) {
+        medagliePrese[m.id] = true;
+        if (!nuova) { nuova = m; }
+      }
+    });
+    if (nuova) {
+      salva();
+      setTimeout(function () {
+        S.ok();
+        toast('Medaglia: ' + nuova.nome, true);
+      }, 640);
+    }
+    return nuova;
+  }
+
+  function disegnaStatistiche() {
+    var righe = [
+      ['Livelli vinti', stats.vinte],
+      ['Partite giocate', stats.partite],
+      ['Stelle raccolte', stats.stelle],
+      ['Vite guadagnate', stats.vite],
+      ['Prove superate', stats.prove],
+      ['Vignette viste', stats.tavole]
+    ];
+    statRighe.innerHTML = righe.map(function (r) {
+      return '<div class="stat-riga"><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>';
+    }).join('');
+
+    var lista = CFG.medaglie || [];
+    statMedaglie.innerHTML = lista.map(function (m) {
+      var presa = !!medagliePrese[m.id];
+      var quanti = valoreMedaglia(m);
+      return '<div class="medaglia' + (presa ? ' is-presa' : '') + '">' +
+        '<span class="medaglia__anello"><span class="medaglia__num">' +
+          (presa ? '✓' : m.soglia) + '</span></span>' +
+        '<strong class="medaglia__nome">' + m.nome + '</strong>' +
+        '<span class="medaglia__testo">' + m.testo + '</span>' +
+        '<span class="medaglia__stato">' +
+          (presa ? 'presa' : Math.min(quanti, m.soglia) + '/' + m.soglia) +
+        '</span>' +
+        '</div>';
+    }).join('');
+  }
+
+  function apriStatistiche() {
+    if (!statsPannello) { return; }
+    disegnaStatistiche();
+    statsPannello.hidden = false;
+    S.tasto();
+  }
+
+  function chiudiStatistiche() {
+    if (!statsPannello) { return; }
+    statsPannello.hidden = true;
+  }
+
   /* -------------------------------------------------------------- salvataggio */
 
   function leggiProgresso() {
     try {
       var d = JSON.parse(localStorage.getItem(SALVATAGGIO) || '{}') || {};
       if (!d.stelle || typeof d.stelle !== 'object') { d.stelle = {}; }
+      if (!d.stats || typeof d.stats !== 'object') { d.stats = {}; }
+      if (!d.medaglie || typeof d.medaglie !== 'object') { d.medaglie = {}; }
       return d;
     } catch (e) { return { sbloccato: 1, stelle: {} }; }
   }
@@ -559,6 +691,8 @@
     dati.stelle = progresso.stelle;
     dati.vite = vite;
     dati.prossimaProva = prossimaProva;
+    dati.stats = stats;
+    dati.medaglie = medagliePrese;
     if (extra && extra.hintVisto) { dati.hintVisto = true; }
     try { localStorage.setItem(SALVATAGGIO, JSON.stringify(dati)); } catch (e) { /* niente */ }
   }
@@ -586,8 +720,12 @@
         var max = (CFG.vite && CFG.vite.massimo) || 5;
         if (vite < max) { vite++; }
         var limite = (CFG.vite && CFG.vite.proveMax) || 5;
+        stats.vite++;
+        stats.prove += prossimaProva;
+        stats.serie = Math.max(stats.serie, prossimaProva);
         prossimaProva = prossimaProva >= limite ? 1 : prossimaProva + 1;
         aggiornaVite();
+        controllaMedaglie();
         salva();
         return { vite: vite, prossimo: prossimaProva };
       },
@@ -642,6 +780,9 @@
     var testo = prossimaBattuta();
     if (!testo) { poi(); return; }
     tavole++;
+    stats.tavole++;
+    controllaMedaglie();
+    salva();
     vignettaNum.textContent = 'Vignetta ' + tavole;
     vignettaTesto.textContent = testo;
     overlay.hidden = true;
@@ -662,7 +803,8 @@
   function stelleHtml(n) {
     var out = '';
     for (var i = 0; i < 3; i++) {
-      out += '<span class="' + (i < n ? '' : 'spenta') + '">★</span>';
+      out += '<span class="' + (i < n ? '' : 'spenta') + '">' +
+        (i < n ? STELLA_PIENA : STELLA_VUOTA) + '</span>';
     }
     return out;
   }
@@ -893,6 +1035,16 @@
       };
     },
     vai: function (n) { iniziaLivello(n); return true; },
+    statistiche: function () {
+      return {
+        stats: {
+          partite: stats.partite, vinte: stats.vinte, stelle: stats.stelle,
+          vite: stats.vite, prove: stats.prove, serie: stats.serie, tavole: stats.tavole
+        },
+        medaglie: Object.keys(medagliePrese),
+        aperto: !!(statsPannello && !statsPannello.hidden)
+      };
+    },
     vignetta: function () {
       return {
         visibile: !!(vignettaEl && !vignettaEl.hidden),
@@ -905,11 +1057,9 @@
   /* ----------------------------------------------------------------- avvio */
 
   function avvia() {
-    if (location.protocol === 'http:' || location.protocol === 'https:') {
-      var link = document.createElement('link');
-      link.rel = 'manifest';
-      link.href = 'manifest.webmanifest';
-      document.head.appendChild(link);
+    if ('serviceWorker' in navigator &&
+        (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      navigator.serviceWorker.register('sw.js').catch(function () { /* niente */ });
     }
 
     mappaTitolo.textContent = CFG.titolo || 'Caramelle';
@@ -921,6 +1071,19 @@
     prossimaProva = dati.prossimaProva || 1;
     progresso.sbloccato = Math.max(1, Math.min(L.TOTALE + 1, dati.sbloccato || 1));
     progresso.stelle = dati.stelle || {};
+    stats = Object.assign({
+      partite: 0, vinte: 0, stelle: 0, vite: 0, prove: 0, serie: 0, tavole: 0
+    }, dati.stats || {});
+    stats.stelle = contaStelle();
+    medagliePrese = dati.medaglie || {};
+
+    if (btnStat) { btnStat.addEventListener('click', apriStatistiche); }
+    if (btnStatChiudi) { btnStatChiudi.addEventListener('click', function () { S.tasto(); chiudiStatistiche(); }); }
+    if (statsPannello) {
+      statsPannello.addEventListener('click', function (ev) {
+        if (ev.target === statsPannello) { chiudiStatistiche(); }
+      });
+    }
 
     aggiornaVite();
     apriMappa();

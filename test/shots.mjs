@@ -95,6 +95,13 @@ async function scatta(nome) {
 /* 1. mappa */
 await scatta('mappa');
 
+/* 1b. il quaderno delle medaglie */
+await evalIn("document.getElementById('btn-stat').click()");
+await attesa(600);
+await scatta('statistiche');
+await evalIn("document.getElementById('btn-stat-chiudi').click()");
+await attesa(400);
+
 /* 2. partita */
 await evalIn('window.__dolcetti.vai(12)');
 await attesa(900);

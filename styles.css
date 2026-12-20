@@ -421,6 +421,16 @@ body {
 .vite:hover { filter: brightness(1.15); }
 .vite:active { transform: scale(0.95); }
 
+.vite__cuore svg,
+.vite__cuore {
+  display: block;
+}
+
+.vite__cuore svg {
+  width: 15px;
+  height: 15px;
+}
+
 .vite__cuore {
   font-size: 16px;
   line-height: 1;
@@ -526,6 +536,22 @@ body {
 
 .stars { display: flex; gap: 2px; padding-bottom: 1px; }
 
+.star svg {
+  display: block;
+  width: 17px;
+  height: 17px;
+}
+
+.card__stars .star svg {
+  width: 30px;
+  height: 30px;
+}
+
+.nodo__stelle svg {
+  width: 9px;
+  height: 9px;
+}
+
 .star {
   font-size: 18px;
   line-height: 1;
@@ -590,7 +616,7 @@ body {
   width: var(--cell);
   height: var(--cell);
   padding: 2.5px;
-  transition: transform 210ms cubic-bezier(0.2, 0.85, 0.3, 1.12);
+  transition: transform 250ms cubic-bezier(0.22, 0.92, 0.26, 1.06);
   will-change: transform;
   z-index: 1;
 }
@@ -700,9 +726,32 @@ body {
 }
 
 .tile.is-clearing .tile__inner {
-  transform: scale(0.15) rotate(12deg);
-  opacity: 0;
-  filter: brightness(2.4);
+  animation: scoppio 200ms cubic-bezier(0.3, 0.85, 0.25, 1) forwards;
+}
+
+@keyframes scoppio {
+  0%   { transform: scale(1); opacity: 1; filter: brightness(1); }
+  28%  { transform: scale(1.16); opacity: 1; filter: brightness(1.9); }
+  100% { transform: scale(0.08) rotate(15deg); opacity: 0; filter: brightness(2.7); }
+}
+
+/* polvere di zucchero: quattro granelli che se ne vanno per i fatti loro */
+.polvere {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 6;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.35);
+  animation: polvere-vola 520ms cubic-bezier(0.15, 0.7, 0.4, 1) forwards;
+}
+
+@keyframes polvere-vola {
+  0%   { transform: translate(0, 0) scale(1); opacity: 1; }
+  70%  { opacity: 0.9; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.25); opacity: 0; }
 }
 
 .tile.is-blessed .tile__inner {
@@ -1009,12 +1058,216 @@ body {
   animation: toast-in 900ms cubic-bezier(0.2, 1, 0.3, 1);
 }
 
+.toast.is-forte {
+  font-family: var(--display);
+  font-size: 21px;
+  font-weight: 600;
+  padding: 12px 26px;
+  color: #2a0713;
+  background: linear-gradient(160deg, #fff0b8, #ffb04a 60%, #ff7a9a);
+}
+
+.toast.is-forte.is-on {
+  animation: toast-forte 1000ms cubic-bezier(0.2, 1.1, 0.3, 1);
+}
+
+@keyframes toast-forte {
+  0%   { opacity: 0; transform: translate(-50%, 14px) scale(0.7) rotate(-4deg); }
+  16%  { opacity: 1; transform: translate(-50%, 0) scale(1.12) rotate(1.5deg); }
+  30%  { transform: translate(-50%, 0) scale(1) rotate(0); }
+  78%  { opacity: 1; transform: translate(-50%, -8px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -22px) scale(0.94); }
+}
+
 @keyframes toast-in {
   0% { opacity: 0; transform: translate(-50%, 10px) scale(0.85); }
   18% { opacity: 1; transform: translate(-50%, 0) scale(1.04); }
   30% { transform: translate(-50%, 0) scale(1); }
   80% { opacity: 1; transform: translate(-50%, -6px) scale(1); }
   100% { opacity: 0; transform: translate(-50%, -18px) scale(0.96); }
+}
+
+/* ------------------------------------------------------------ statistiche */
+
+.testata__testo { flex: 1 1 auto; }
+
+.tondo {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--panel-line);
+  background: var(--panel);
+  color: var(--cream);
+  cursor: pointer;
+  transition: background 160ms ease, transform 120ms ease;
+}
+
+.tondo svg { width: 19px; height: 19px; opacity: 0.85; }
+.tondo:hover { background: rgba(255, 255, 255, 0.1); }
+.tondo:active { transform: scale(0.94); }
+
+.pannello[hidden] { display: none; }
+
+.pannello {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(9, 3, 16, 0.74);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: pannello-in 200ms ease both;
+}
+
+@keyframes pannello-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.pannello__box {
+  width: min(460px, 100%);
+  max-height: 86vh;
+  overflow: auto;
+  border-radius: 22px;
+  padding: 18px 18px 20px;
+  background: linear-gradient(170deg, #331a4e, #1d0d2f);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 26px 50px -22px #000;
+}
+
+.pannello__testa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pannello__titolo {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--cream);
+}
+
+.pannello__x {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--cream);
+  font-family: var(--font);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.stat-righe {
+  margin: 16px 0 0;
+  display: grid;
+  gap: 1px;
+}
+
+.stat-riga {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 2px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.stat-riga dt {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.stat-riga dd {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--cream);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-sotto {
+  margin: 20px 0 10px;
+  font-family: var(--display);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 236, 207, 0.7);
+}
+
+.stat-medaglie {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.medaglia {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  opacity: 0.6;
+}
+
+.medaglia.is-presa {
+  opacity: 1;
+  background: rgba(255, 198, 92, 0.1);
+  border-color: rgba(255, 198, 92, 0.32);
+}
+
+.medaglia__anello {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  margin-bottom: 4px;
+  font-family: var(--display);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: rgba(255, 236, 207, 0.72);
+}
+
+.medaglia.is-presa .medaglia__anello {
+  border-color: var(--brass);
+  color: #2a0d1e;
+  background: linear-gradient(160deg, #ffe1a0, #ffb347);
+}
+
+.medaglia__nome {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.medaglia__testo {
+  font-size: 11.5px;
+  line-height: 1.25;
+  color: var(--muted);
+}
+
+.medaglia__stato {
+  font-size: 11px;
+  font-weight: 800;
+  color: rgba(255, 198, 92, 0.8);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ------------------------------------------------------------- responsive */

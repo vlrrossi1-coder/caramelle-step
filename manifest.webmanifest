@@ -1,7 +1,10 @@
 {
   "name": "Caramelle",
   "short_name": "Caramelle",
-  "start_url": "index.html",
+  "description": "Match-3 con 1000 livelli generati, mappa a tappe, vite da guadagnare al banco di prova.",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#150826",
@@ -12,6 +15,12 @@
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
+    },
+    {
+      "src": "icona.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
     }
   ]
 }
