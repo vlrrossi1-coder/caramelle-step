@@ -68,10 +68,11 @@ node test/motore.test.js   # 26: fisica, fusioni, catene, sconfitta
 node test/meta.test.js     # 42: sblocchi, acquisti, missioni, monete
 node test/pwa.test.js      # 28: manifest, service worker, icone, file del pacchetto
 node test/drive.mjs        # 47: tutto il gioco in Chrome vero, dati compresi
-node test/shots.mjs        # cinque schermate in .shot-*.png
+node test/shots.mjs        # sette schermate in .shot-*.png
+node test/live.mjs <url>   # 18: il gioco pubblicato su GitHub Pages
 ```
 
-**143 test** in totale. `drive.mjs` apre Chrome davvero, clicca i pulsanti,
+**161 test** in totale: 143 in locale, 18 sul sito pubblicato. `drive.mjs` apre Chrome davvero, clicca i pulsanti,
 fonde gelatine, compra una miglioria, apre la schermata dati, esporta il JSON,
 azzera e controlla che la vetrina mostri il barattolo giusto.
 

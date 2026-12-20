@@ -52,10 +52,16 @@
     return '#' + ((r << 16) | (g << 8) | bl).toString(16).padStart(6, '0');
   }
 
+  /* un contatore per istanza: se lo stesso vasetto compare due volte nella
+   * pagina (collezione e laboratorio), gli id dei gradienti devono restare
+   * unici o il secondo vasetto resta senza colore. */
+  var istanze = 0;
+
   /* un vasetto illustrato: 120 x 148 */
   function disegna(id, colore, nome, preso) {
     var rnd = prng(semeDa(id + '|' + nome));
-    var uid = 'b' + semeDa(id).toString(36);
+    istanze += 1;
+    var uid = 'b' + semeDa(id).toString(36) + 'i' + istanze.toString(36);
 
     var tappo = Math.floor(rnd() * 3);            // stoffa, ottone, corona
     var onda = 82 + Math.floor(rnd() * 10);       // altezza della superficie
@@ -123,6 +129,10 @@
           '<stop offset="0" stop-color="#ffffff" stop-opacity="0.7"/>' +
           '<stop offset="1" stop-color="#ffffff" stop-opacity="0"/>' +
         '</radialGradient>' +
+        // il vetro: marmellata ed etichetta non devono sbordare
+        '<clipPath id="' + uid + 'c">' +
+          '<path d="M24 40 q0 -8 8 -8 h56 q8 0 8 8 v78 q0 12 -12 12 h-48 q-12 0 -12 -12 z"/>' +
+        '</clipPath>' +
       '</defs>' +
 
       // ombra a terra
@@ -133,6 +143,7 @@
         'fill="url(#' + uid + 'v)" stroke="rgba(255,255,255,.22)" stroke-width="1.4"/>' +
 
       // marmellata dentro
+      '<g clip-path="url(#' + uid + 'c)">' +
       '<path d="M28 ' + onda + ' q10 -7 20 0 t20 0 t20 0 t16 -1 v46 q0 8 -9 8 h-46 q-9 0 -9 -8 z" ' +
         'fill="url(#' + uid + 'm)"/>' +
       bollicine +
@@ -144,6 +155,7 @@
 
       // etichetta
       etichette[etichetta] +
+      '</g>' +
 
       // tappo
       tappi[tappo] +

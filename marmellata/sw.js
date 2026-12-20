@@ -3,7 +3,7 @@
  * gioco resta giocabile anche in aereo.
  */
 
-const CACHE = 'marmellata-v1';
+const CACHE = 'marmellata-v2';
 
 const FILE = [
   './',
@@ -14,6 +14,8 @@ const FILE = [
   'barattoli.js',
   'dati.js',
   'gioco.js',
+  'playable.html',
+  'prova.html',
   'manifest.webmanifest',
   'icona.svg',
   '../caratteri-fredoka.css',

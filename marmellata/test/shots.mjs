@@ -123,6 +123,14 @@ await evalIn('window.__marmellata.avanza(8)');
 await attesa(700);
 await scatta('fine');
 
+await s.send('Page.navigate', { url: pathToFileURL(resolve('playable.html')).href });
+await attesa(1800);
+await scatta('playable');
+
+await s.send('Page.navigate', { url: pathToFileURL(resolve('prova.html')).href });
+await attesa(1400);
+await scatta('prova');
+
 s.close();
 try { chrome.kill(); } catch (e) {}
 try { rmSync(profilo, { recursive: true, force: true }); } catch (e) {}

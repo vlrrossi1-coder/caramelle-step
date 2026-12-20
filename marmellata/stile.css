@@ -666,6 +666,35 @@ body {
   transition: width 320ms ease;
 }
 
+/* il vasetto in fondo al laboratorio */
+.lab__arte {
+  flex: 1 1 auto;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 6px;
+  min-height: 0;
+  padding: 8px 0;
+}
+
+.lab__arte[hidden] { display: none; }
+
+.lab__vaso { display: grid; place-items: center; }
+
+.lab__vaso svg {
+  height: 150px;
+  width: auto;
+  filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.5));
+}
+
+.lab__arte-testo {
+  max-width: 30ch;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muta);
+}
+
 .link-dati {
   margin-left: 4px;
   padding: 0;

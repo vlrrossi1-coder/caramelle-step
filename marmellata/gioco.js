@@ -160,6 +160,9 @@
   var datiRigheEl = document.getElementById('dati-righe');
   var datiTestoEl = document.getElementById('dati-testo');
   var labListaEl = document.getElementById('lab-lista');
+  var labArteEl = document.getElementById('lab-arte');
+  var labArteVasoEl = document.getElementById('lab-arte-vaso');
+  var labArteTestoEl = document.getElementById('lab-arte-testo');
   var labMoneteEl = document.getElementById('lab-monete');
   var missioniListaEl = document.getElementById('missioni-lista');
 
@@ -328,6 +331,19 @@
         if (!compraMiglioria(b.dataset.compra)) { Suono.premuto(); }
       });
     });
+
+    // il barattolo più raro trovato finora, per ricordare perché si gioca
+    var presi = META.barattoliSbloccati(progressi);
+    var ultimo = presi[presi.length - 1];
+    if (ultimo && labArteEl && window.MarmellataBarattoli) {
+      labArteEl.hidden = false;
+      labArteVasoEl.innerHTML = window.MarmellataBarattoli
+        .disegna(ultimo.id, ultimo.colore, ultimo.nome, true);
+      labArteTestoEl.textContent = 'Il tuo barattolo più raro: ' + ultimo.nome +
+        '. Ne hai ' + presi.length + ' su ' + META.BARATTOLI.length + '.';
+    } else if (labArteEl) {
+      labArteEl.hidden = true;
+    }
   }
 
   /* compraMiglioria: un solo posto dove passa ogni acquisto, cosi il suono,
@@ -564,10 +580,43 @@
       ctx.rect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
     }
     var fondo = ctx.createLinearGradient(0, b.y0, 0, b.y1);
-    fondo.addColorStop(0, 'rgba(255, 226, 196, 0.05)');
-    fondo.addColorStop(1, 'rgba(255, 180, 140, 0.12)');
+    fondo.addColorStop(0, 'rgba(255, 226, 196, 0.07)');
+    fondo.addColorStop(0.55, 'rgba(255, 200, 160, 0.12)');
+    fondo.addColorStop(1, 'rgba(255, 170, 130, 0.24)');
     ctx.fillStyle = fondo;
     ctx.fill();
+
+    // ombra in fondo: le gelatine devono sembrare dentro qualcosa
+    ctx.save();
+    ctx.clip();
+    var ombra = ctx.createLinearGradient(0, b.y1 - 150, 0, b.y1);
+    ombra.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    ombra.addColorStop(1, 'rgba(40, 10, 20, 0.42)');
+    ctx.fillStyle = ombra;
+    ctx.fillRect(b.x0, b.y1 - 150, b.x1 - b.x0, 150);
+
+    var calore = ctx.createRadialGradient(
+      (b.x0 + b.x1) / 2, b.y1, 0,
+      (b.x0 + b.x1) / 2, b.y1, (b.x1 - b.x0) * 0.9);
+    calore.addColorStop(0, 'rgba(255, 176, 138, 0.14)');
+    calore.addColorStop(1, 'rgba(255, 176, 138, 0)');
+    ctx.fillStyle = calore;
+    ctx.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
+    ctx.restore();
+
+    // spessore del vetro, appena dentro il bordo
+    ctx.save();
+    ctx.beginPath();
+    if (ctx.roundRect) {
+      ctx.roundRect(b.x0 + 4, b.y0 + 4, b.x1 - b.x0 - 8, b.y1 - b.y0 - 6,
+        Math.max(2, b.raggioAngolo - 4));
+    } else {
+      ctx.rect(b.x0 + 4, b.y0 + 4, b.x1 - b.x0 - 8, b.y1 - b.y0 - 6);
+    }
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+    ctx.stroke();
+    ctx.restore();
     ctx.restore();
 
     // gelatine
@@ -614,7 +663,15 @@
       ctx.rect(b.x0 - 3, b.y0 - 3, b.x1 - b.x0 + 6, b.y1 - b.y0 + 8);
     }
     ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(255, 236, 207, 0.3)';
+    ctx.strokeStyle = 'rgba(255, 236, 207, 0.32)';
+    ctx.stroke();
+
+    // bocca del barattolo: una riga chiara in cima, come il bordo del vetro
+    ctx.beginPath();
+    ctx.moveTo(b.x0 + 14, b.y0 + 1);
+    ctx.lineTo(b.x1 - 14, b.y0 + 1);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(255, 236, 207, 0.22)';
     ctx.stroke();
 
     var grad = ctx.createLinearGradient(b.x0, 0, b.x0 + 54, 0);
