@@ -118,10 +118,11 @@ caso e non si ripetono dentro la stessa serie di prove.
 
 Il gioco è pensato per il telefono: si apre a schermo pieno, si gioca col dito.
 
-- **Caratteri.** Fredoka per i numeri, i titoli e i simboli delle caramelle;
-  Nunito per i testi. Sono incorporati nel CSS (base64) invece di essere
-  scaricati da un server: così il gioco si apre identico anche senza internet e
-  non cambia faccia da un telefono all'altro. I file sorgente sono in
+- **Caratteri.** Fredoka per numeri, titoli e simboli delle caramelle; Nunito
+  per i testi. Stanno in `caratteri-fredoka.css` e `caratteri-nunito.css`,
+  subsettati ai soli caratteri che il gioco usa e incorporati nel foglio di
+  stile: nessuna richiesta a Google, il gioco si apre identico anche senza
+  internet e non cambia faccia da un telefono all'altro. I file interi sono in
   `assets/fonts/`.
 - **Le caramelle** sono gelatine tonde con riflesso in alto a sinistra, ombra
   interna in basso e simbolo in rilievo: il colore serve a chi lo vede, il
@@ -140,8 +141,10 @@ Il gioco è pensato per il telefono: si apre a schermo pieno, si gioca col dito.
 | `game.js` | mappa, partita, obiettivi, vite, vignetta, animazioni |
 | `prova.js` | il Banco di Prova: le schermate del quiz |
 | `suono.js` | i bip generati al volo |
-| `styles.css` | la veste grafica, con i caratteri incorporati |
-| `assets/fonts/` | i caratteri sorgente (Fredoka, Nunito) |
+| `styles.css` | la veste grafica |
+| `caratteri-fredoka.css` | il carattere dei titoli, incorporato |
+| `caratteri-nunito.css` | il carattere dei testi, incorporato |
+| `assets/fonts/` | i caratteri interi, sorgente (Fredoka, Nunito) |
 | `styles-banco.css` | la veste del Banco di Prova |
 | `test/` | i test automatici |
 
