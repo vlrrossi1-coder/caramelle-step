@@ -14,17 +14,18 @@ fare adesso, e cosa succede se torna domani. Oggi Caramelle non lo sa.
 
 | # | Cosa | Perché | Ore |
 |---|---|---|---|
-| A1 | Dati di gioco in locale: partite, durata, tasso di vittoria, export | senza numeri si bilancia a naso | 3-4 |
-| A2 | Sfida del giorno con serie (streak) | è il motivo per aprire l'app domani | 4-6 |
-| A3 | Haptics e rispetto di "riduci movimento" | il tocco deve rispondere, non solo suonare | 1-2 |
-| A4 | Tutorial di primo avvio in tre passi | il 90% di chi arriva al livello 2 impara qui | 2-3 |
-| A5 | Suoni a strati: la cascata sale, la musichetta ambient si abbassa | è ciò che fa "costoso" un casual | 3-5 |
-| A6 | Accessibilità: focus visibile, testi scalabili, contrasto | costa poco e allarga il pubblico | 2-4 |
-| A7 | Prova su telefono vero e 60 fps | nessun emulatore dice la verità | 2-4 |
-| A8 | Localizzazione: testi fuori dal codice, italiano e inglese | serve per uscire dall'Italia | 6-10 |
+| A1 | Dati di gioco in locale: partite, durata, tasso di vittoria, export | senza numeri si bilancia a naso | 3-4 | ✅ fatto |
+| A2 | Sfida del giorno con serie (streak) | è il motivo per aprire l'app domani | 4-6 | ✅ fatto |
+| A3 | Haptics e rispetto di "riduci movimento" | il tocco deve rispondere, non solo suonare | 1-2 | ✅ fatto |
+| A4 | Tutorial di primo avvio in tre passi | il 90% di chi arriva al livello 2 impara qui | 2-3 | ✅ fatto |
+| A5 | Suoni a strati: la cascata sale, la musichetta ambient si abbassa | è ciò che fa "costoso" un casual | 3-5 | 🔶 la cascata sale e si spegne; manca l'ambient |
+| A6 | Accessibilità: focus visibile, testi scalabili, contrasto | costa poco e allarga il pubblico | 2-4 | ✅ fatto (manca il test con uno screen reader vero) |
+| A7 | Prova su telefono vero e 60 fps | nessun emulatore dice la verità | 2-4 | ⛔ serve un telefono |
+| A8 | Localizzazione: testi fuori dal codice, italiano e inglese | serve per uscire dall'Italia | 6-10 | ⛔ non iniziata |
 
-Totale: **23-38 ore**. Le prime quattro le faccio adesso, in questo ordine,
-perché sono quelle che si possono misurare con i test che ci sono già.
+Totale: **23-38 ore**. Fatte A1, A2, A3, A4 e A6; A5 a metà (la cascata ha
+i suoi strati, l'ambient non c'è). Restano A7, che vuole un telefono in mano, e
+A8, che è la più lunga e conviene farla quando i testi sono davvero stabili.
 
 ## Come si misura se ha funzionato
 

@@ -84,6 +84,12 @@ check('la pagina carica i dati', leggi('index.html').indexOf('dati.js') >= 0);
 check('il registro salva in locale', leggi('dati.js').indexOf('localStorage') >= 0);
 check('i dati si possono esportare', leggi('dati.js').indexOf('esporta') >= 0);
 
+check('i pulsanti hanno il focus visibile', leggi('styles.css').indexOf('focus-visible') >= 0);
+check('obiettivo annunciato ai lettori di schermo',
+  leggi('index.html').indexOf('aria-live') >= 0);
+check('chi riduce il movimento ha regole sue',
+  leggi('styles.css').indexOf('prefers-reduced-motion') >= 0);
+
 console.log('----------------------------------------');
 console.log(pass + ' passati, ' + fail + ' falliti');
 process.exit(fail ? 1 : 0);
