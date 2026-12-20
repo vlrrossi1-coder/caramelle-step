@@ -544,7 +544,7 @@ body {
 
 .bar {
   flex: 1;
-  height: 10px;
+  height: 12px;
   border-radius: 99px;
   background: rgba(0, 0, 0, 0.34);
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
@@ -669,6 +669,24 @@ body {
     0 2px 0 rgba(0, 0, 0, 0.22);
   transition: transform 150ms ease, box-shadow 150ms ease, opacity 170ms ease,
               filter 170ms ease;
+}
+
+/* il dolcetto che stai trascinando si stacca dal tabellone */
+.tile.is-dragging {
+  z-index: 8;
+  transition: none;
+}
+
+.tile.is-dragging .tile__inner {
+  transform: scale(1.07);
+  filter: brightness(1.08) saturate(1.06)
+          drop-shadow(0 10px 12px rgba(0, 0, 0, 0.45));
+}
+
+/* il vicino verso cui stai spingendo */
+.tile.is-target .tile__inner {
+  transform: scale(1.03);
+  filter: brightness(1.14);
 }
 
 .tile__simbolo {
@@ -1076,7 +1094,7 @@ body {
 .toast {
   position: fixed;
   left: 50%;
-  top: 22%;
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
   transform: translate(-50%, 0) scale(0.9);
   padding: 10px 20px;
   border-radius: 99px;

@@ -84,7 +84,6 @@
   var cellSize = 56;
   var busy = false;
   var selected = null;
-  var dragFrom = null;
 
   var progresso = { sbloccato: 1, stelle: {} };
   var tappa = 0;
@@ -269,8 +268,9 @@
     mosseBox.classList.toggle('is-low', mosse <= 5);
 
     if (o.tipo === 'punti') {
-      etichetta = 'Punti ' + o.quantita.toLocaleString('it-IT');
-      valore = punti.toLocaleString('it-IT');
+      etichetta = 'Punti';
+      valore = punti.toLocaleString('it-IT') + ' / ' +
+        o.quantita.toLocaleString('it-IT');
       quota = o.quantita ? punti / o.quantita : 0;
       scoreMini.hidden = true;
     } else if (o.tipo === 'gelatina') {
@@ -328,7 +328,6 @@
     elements.forEach(function (el) { el.remove(); });
     elements.clear();
     selected = null;
-    dragFrom = null;
     busy = false;
     overlay.hidden = true;
     _ultimoObiettivo = '';
@@ -883,6 +882,64 @@
     return [r, c];
   }
 
+  /* Trascinare è il gesto principale: prendi un dolcetto, portalo verso il
+   * vicino e appena superi metà cella lo scambio parte da solo. Il tocco secco
+   * resta per chi preferisce toccare due volte, e per i test. */
+
+  var trascina = null;
+
+  function tileIn(r, c) {
+    var t = board[r] && board[r][c];
+    return t ? elements.get(t.id) : null;
+  }
+
+  function posaTile(el, r, c) {
+    el.style.transform = 'translate(' + (c * cellSize) + 'px,' + (r * cellSize) + 'px)';
+  }
+
+  function vicinoIn(r, c, dr, dc) {
+    var rr = r + dr, cc = c + dc;
+    if (rr < 0 || cc < 0 || rr >= ROWS || cc >= COLS) { return null; }
+    var el = tileIn(rr, cc);
+    return el ? { el: el, r: rr, c: cc } : null;
+  }
+
+  function spingiVicino(t, dx, dy) {
+    var dr = 0, dc = 0, quanto = 0;
+    if (t.asse === 'x') { dc = dx > 0 ? 1 : -1; quanto = Math.abs(dx); }
+    else { dr = dy > 0 ? 1 : -1; quanto = Math.abs(dy); }
+
+    var v = vicinoIn(t.r, t.c, dr, dc);
+    if (t.vicino && (!v || t.vicino.el !== v.el)) {
+      t.vicino.el.classList.remove('is-target');
+      posaTile(t.vicino.el, t.vicino.r, t.vicino.c);
+      t.vicino = null;
+    }
+    if (!v) { return; }
+
+    t.vicino = v;
+    v.el.classList.add('is-target');
+    var spinta = Math.min(quanto, cellSize) * 0.2;
+    v.el.style.transform = 'translate(' + (v.c * cellSize - dc * spinta) + 'px,' +
+      (v.r * cellSize - dr * spinta) + 'px)';
+  }
+
+  function fineTrascina(riporta) {
+    var t = trascina;
+    trascina = null;
+    if (!t) { return; }
+    t.el.classList.remove('is-dragging');
+    if (riporta) {
+      void t.el.offsetWidth;
+      posaTile(t.el, t.r, t.c);
+    }
+    if (t.vicino) {
+      t.vicino.el.classList.remove('is-target');
+      posaTile(t.vicino.el, t.vicino.r, t.vicino.c);
+      t.vicino = null;
+    }
+  }
+
   boardEl.addEventListener('pointerdown', function (ev) {
     if (busy) { return; }
     var p = cellDaEvento(ev);
@@ -892,39 +949,84 @@
     if (selected) {
       if (selected[0] === p[0] && selected[1] === p[1]) {
         setSelected(null);
-        dragFrom = null;
         return;
       }
       if (Math.abs(selected[0] - p[0]) + Math.abs(selected[1] - p[1]) === 1) {
         var da = selected;
         setSelected(null);
-        dragFrom = null;
         tentaScambio(da[0], da[1], p[0], p[1]);
         return;
       }
     }
 
-    setSelected(p);
-    dragFrom = p;
+    var el = tileIn(p[0], p[1]);
+    if (!el) { return; }
+    trascina = {
+      r: p[0], c: p[1], el: el,
+      x0: ev.clientX, y0: ev.clientY,
+      asse: null, vicino: null
+    };
+    try { boardEl.setPointerCapture(ev.pointerId); } catch (e) {}
+  });
+
+  boardEl.addEventListener('pointermove', function (ev) {
+    if (!trascina || busy) { return; }
+    var dx = ev.clientX - trascina.x0;
+    var dy = ev.clientY - trascina.y0;
+
+    if (!trascina.asse) {
+      if (Math.abs(dx) < 6 && Math.abs(dy) < 6) { return; }
+      trascina.asse = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+      trascina.el.classList.add('is-dragging');
+      setSelected(null);
+    }
+
+    var limite = cellSize * 1.05;
+    if (trascina.asse === 'x') {
+      dx = Math.max(-limite, Math.min(limite, dx));
+      dy = 0;
+    } else {
+      dy = Math.max(-limite, Math.min(limite, dy));
+      dx = 0;
+    }
+
+    trascina.el.style.transform = 'translate(' +
+      (trascina.c * cellSize + dx) + 'px,' +
+      (trascina.r * cellSize + dy) + 'px)';
+    spingiVicino(trascina, dx, dy);
+
+    var soglia = Math.max(16, cellSize * 0.42);
+    var quanto = trascina.asse === 'x' ? Math.abs(dx) : Math.abs(dy);
+    if (quanto < soglia) { return; }
+
+    var dr = trascina.asse === 'y' ? (dy > 0 ? 1 : -1) : 0;
+    var dc = trascina.asse === 'x' ? (dx > 0 ? 1 : -1) : 0;
+    var r2 = trascina.r + dr, c2 = trascina.c + dc;
+    if (r2 < 0 || c2 < 0 || r2 >= ROWS || c2 >= COLS) { return; }
+
+    var r1 = trascina.r, c1 = trascina.c;
+    fineTrascina(true);
+    tentaScambio(r1, c1, r2, c2);
   });
 
   boardEl.addEventListener('pointerup', function (ev) {
-    if (!dragFrom || busy) { dragFrom = null; return; }
-    var p = cellDaEvento(ev);
-    var da = dragFrom;
-    dragFrom = null;
-    if (!p) { setSelected(null); return; }
-    if (p[0] === da[0] && p[1] === da[1]) { return; }
-    if (Math.abs(da[0] - p[0]) + Math.abs(da[1] - p[1]) === 1) {
+    if (!trascina) { return; }
+    var t = trascina;
+    var dx = ev.clientX - t.x0;
+    var dy = ev.clientY - t.y0;
+    var mosso = Math.abs(dx) > 8 || Math.abs(dy) > 8;
+    fineTrascina(true);
+
+    if (mosso) { setSelected(null); return; }
+    if (selected && selected[0] === t.r && selected[1] === t.c) {
       setSelected(null);
-      tentaScambio(da[0], da[1], p[0], p[1]);
     } else {
-      setSelected(null);
+      setSelected([t.r, t.c]);
     }
   });
 
   boardEl.addEventListener('pointercancel', function () {
-    dragFrom = null;
+    fineTrascina(true);
     setSelected(null);
   });
 
@@ -991,6 +1093,12 @@
           return t ? { face: t.face, special: t.special } : null;
         });
       });
+    },
+    riavvia: function () { iniziaLivello(livello ? livello.numero : 1); },
+    trascina: function () {
+      return trascina
+        ? { r: trascina.r, c: trascina.c, asse: trascina.asse, vicino: !!trascina.vicino }
+        : null;
     },
     stato: function () {
       var rect = boardEl.getBoundingClientRect();

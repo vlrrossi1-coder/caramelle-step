@@ -107,6 +107,78 @@ await evalIn('window.__dolcetti.vai(12)');
 await attesa(900);
 await scatta('partita');
 
+/* 2b. un dolcetto a metà strada: si deve vedere staccato dal tabellone */
+const stDrag = await evalIn('window.__dolcetti.stato()');
+const dx0 = stDrag.x + 4.5 * stDrag.cella;
+const dy0 = stDrag.y + 4.5 * stDrag.cella;
+await s.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: dx0, y: dy0, button: 'none', clickCount: 0 });
+await s.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: dx0, y: dy0, button: 'left', clickCount: 1 });
+await attesa(80);
+for (let i = 1; i <= 5; i++) {
+  await s.send('Input.dispatchMouseEvent', {
+    type: 'mouseMoved', x: dx0 + i * 2.4, y: dy0, button: 'left', clickCount: 0
+  });
+  await attesa(30);
+}
+await scatta('trascina');
+await s.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: dx0 + 12, y: dy0, button: 'left', clickCount: 1 });
+await attesa(350);
+
+/* 2c. lo scoppio di un tris, preso a metà */
+const mossaShots = await evalIn(`(function () {
+  var b = window.__dolcetti.board();
+  function tris(g) {
+    for (var i = 0; i < g.length; i++) {
+      for (var j = 0; j < g[i].length; j++) {
+        var f = g[i][j] ? g[i][j].face : null;
+        if (f === null) { continue; }
+        if (j + 2 < g[i].length && g[i][j + 1] && g[i][j + 1].face === f &&
+            g[i][j + 2] && g[i][j + 2].face === f) { return true; }
+        if (i + 2 < g.length && g[i + 1][j] && g[i + 1][j].face === f &&
+            g[i + 2][j] && g[i + 2][j].face === f) { return true; }
+      }
+    }
+    return false;
+  }
+  for (var r = 0; r < b.length; r++) {
+    for (var c = 0; c < b[r].length; c++) {
+      var dir = [[0, 1], [1, 0]];
+      for (var k = 0; k < 2; k++) {
+        var rr = r + dir[k][0], cc = c + dir[k][1];
+        if (rr >= b.length || cc >= b[r].length) { continue; }
+        var t = b[r][c]; b[r][c] = b[rr][cc]; b[rr][cc] = t;
+        if (tris(b)) { b[rr][cc] = b[r][c]; b[r][c] = t; return [[r, c], [rr, cc]]; }
+        b[rr][cc] = b[r][c]; b[r][c] = t;
+      }
+    }
+  }
+  return null;
+})()`);
+
+if (mossaShots) {
+  const stM = await evalIn('window.__dolcetti.stato()');
+  const mx0 = stM.x + (mossaShots[0][1] + 0.5) * stM.cella;
+  const my0 = stM.y + (mossaShots[0][0] + 0.5) * stM.cella;
+  const mx1 = stM.x + (mossaShots[1][1] + 0.5) * stM.cella;
+  const my1 = stM.y + (mossaShots[1][0] + 0.5) * stM.cella;
+  await s.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: mx0, y: my0, button: 'none', clickCount: 0 });
+  await s.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: mx0, y: my0, button: 'left', clickCount: 1 });
+  await attesa(60);
+  for (let i = 1; i <= 6; i++) {
+    await s.send('Input.dispatchMouseEvent', {
+      type: 'mouseMoved',
+      x: mx0 + (mx1 - mx0) * (i / 6),
+      y: my0 + (my1 - my0) * (i / 6),
+      button: 'left', clickCount: 0
+    });
+    await attesa(24);
+  }
+  await s.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: mx1, y: my1, button: 'left', clickCount: 1 });
+  await attesa(110);
+  await scatta('scoppio');
+  await attesa(1200);
+}
+
 /* 3. banco di prova */
 await evalIn("document.getElementById('vite-gioco').click()");
 await attesa(700);

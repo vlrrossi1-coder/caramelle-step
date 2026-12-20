@@ -14,7 +14,7 @@ const CHROME = process.env.CHROME_PATH ||
   'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const PORT = 9333 + (process.pid % 200);
 const profilo = mkdtempSync(join(tmpdir(), 'dolcetti-'));
-const pagina = pathToFileURL(resolve('index.html')).href;
+const pagina = process.argv[2] || pathToFileURL(resolve('index.html')).href;
 
 let pass = 0, fail = 0;
 function check(nome, cond, extra) {
@@ -194,6 +194,35 @@ async function main() {
     await s.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
   }
 
+  async function trascinaCella(da, a, stt, passi = 6) {
+    const x0 = stt.x + (da[1] + 0.5) * stt.cella;
+    const y0 = stt.y + (da[0] + 0.5) * stt.cella;
+    const x1 = stt.x + (a[1] + 0.5) * stt.cella;
+    const y1 = stt.y + (a[0] + 0.5) * stt.cella;
+    await s.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x0, y: y0, button: 'none', clickCount: 0 });
+    await s.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: x0, y: y0, button: 'left', clickCount: 1 });
+    for (let i = 1; i <= passi; i++) {
+      await s.send('Input.dispatchMouseEvent', {
+        type: 'mouseMoved',
+        x: x0 + (x1 - x0) * (i / passi),
+        y: y0 + (y1 - y0) * (i / passi),
+        button: 'left',
+        clickCount: 0
+      });
+      await attesa(16);
+    }
+    await s.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: x1, y: y1, button: 'left', clickCount: 1 });
+  }
+
+  async function attendiClasse(selettore, atteso, limite = 30) {
+    for (let i = 0; i < limite; i++) {
+      const n = await evalIn('document.querySelectorAll("' + selettore + '").length');
+      if (n === atteso) return n;
+      await attesa(20);
+    }
+    return await evalIn('document.querySelectorAll("' + selettore + '").length');
+  }
+
   async function aspettaLibero(limite = 140) {
     for (let i = 0; i < limite; i++) {
       const x = await evalIn('window.__dolcetti.stato()');
@@ -232,6 +261,60 @@ async function main() {
   check('il punteggio sale', st.punteggio > primaPunti, st.punteggio);
   check('il tabellone resta pieno', st.occupate === 81, st.occupate);
   check('nessun tris resta appeso', contaTris(await evalIn('window.__dolcetti.board()')) === 0);
+
+  console.log('\n== trascinare invece di toccare ==');
+  await evalIn('window.__dolcetti.riavvia()');
+  await attesa(700);
+  let cur = await aspettaLibero();
+  const mDrag = await evalIn(MOSSA_SMART);
+  const puntiPrima = cur.punteggio;
+  const mossePrima = cur.mosse;
+  await trascinaCella(mDrag[0], mDrag[1], cur);
+  const dopoTtrascina = await aspettaLibero();
+  check('trascinare fa la mossa', dopoTtrascina.mosse === mossePrima - 1,
+    dopoTtrascina.mosse + ' vs ' + mossePrima);
+  check('trascinare dà punti', dopoTtrascina.punteggio > puntiPrima, dopoTtrascina.punteggio);
+  check('a fine gesto nessun dolcetto resta staccato',
+    (await attendiClasse('.tile.is-dragging, .tile.is-target', 0)) === 0);
+
+  // trascinamento corto: il dolcetto si muove ma non scambia
+  // di nuovo da capo: il livello non deve chiudersi sotto il gesto
+  await evalIn('window.__dolcetti.riavvia()');
+  await attesa(700);
+  const mCorto = await evalIn(MOSSA_SMART);
+  const statoCorto = await aspettaLibero();
+  const xC = statoCorto.x + (mCorto[0][1] + 0.5) * statoCorto.cella;
+  const yC = statoCorto.y + (mCorto[0][0] + 0.5) * statoCorto.cella;
+  await s.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: xC, y: yC, button: 'none', clickCount: 0 });
+  await s.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: xC, y: yC, button: 'left', clickCount: 1 });
+  await attesa(60);
+  const verso = mCorto[1][1] !== mCorto[0][1] ? 'x' : 'y';
+  const segno = verso === 'x'
+    ? (mCorto[1][1] > mCorto[0][1] ? 1 : -1)
+    : (mCorto[1][0] > mCorto[0][0] ? 1 : -1);
+  for (let i = 1; i <= 4; i++) {
+    await s.send('Input.dispatchMouseEvent', {
+      type: 'mouseMoved',
+      x: xC + (verso === 'x' ? segno * i * 3 : 0),
+      y: yC + (verso === 'y' ? segno * i * 3 : 0),
+      button: 'left',
+      clickCount: 0
+    });
+    await attesa(16);
+  }
+  check('mentre trascini il dolcetto si stacca',
+    (await attendiClasse('.tile.is-dragging', 1)) === 1);
+  check('il vicino si illumina',
+    (await attendiClasse('.tile.is-target', 1)) === 1);
+
+  check('il gesto è registrato nel gioco',
+    (await evalIn('window.__dolcetti.trascina()')) !== null);
+  await s.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: xC + 12 * segno, y: yC, button: 'left', clickCount: 1 });
+  await attesa(300);
+  const doprCorto = await evalIn('window.__dolcetti.stato()');
+  check('un gesto corto non consuma la mossa', doprCorto.mosse === statoCorto.mosse, doprCorto.mosse);
+  check('dopo il gesto corto il dolcetto torna a posto',
+    (await attendiClasse('.tile.is-dragging, .tile.is-target', 0)) === 0);
 
   console.log('\n== vittoria del livello ==');
   let giri = 0;

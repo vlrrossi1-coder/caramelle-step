@@ -20,7 +20,10 @@ può aggiungere alla schermata iniziale e si apre a schermo pieno.
 livello alla volta; i livelli già fatti si possono rigiocare per rifare le
 stelle. Il pulsante in basso porta sempre al primo livello da giocare.
 
-**Mosse.** Trascina (o tocca due volte) due caramelle vicine per scambiarle.
+**Mosse.** Prendi una caramella e trascinala verso la vicina: si stacca dal
+tabellone, segue il dito e spinge l'altra; appena superi metà cella lo scambio
+parte da solo. Il tocco secco (una caramella, poi la vicina) funziona ancora,
+per chi preferisce così.
 
 - Tre in fila spariscono.
 - Quattro in fila creano una **caramella a strisce** che pulisce tutta la riga o
@@ -182,10 +185,10 @@ Il gioco è pensato per il telefono: si apre a schermo pieno, si gioca col dito.
 ```bash
 node test/engine.test.js   # 24 test sul motore del match-3
 node test/livelli.test.js  # 18 test sui 1000 livelli generati
-node test/drive.mjs        # 63 test veri in Chrome: clic, mappa, obiettivi,
-                           # banco di prova, vignette, statistiche e medaglie
+node test/drive.mjs        # 71 test veri in Chrome: trascinamento, clic, mappa,
+                           # obiettivi, banco di prova, vignette, statistiche
 node test/pwa.test.js      # 24 test su manifest, service worker e icone
-node test/shots.mjs        # scatta 6 schermate del gioco per guardarlo
+node test/shots.mjs        # scatta 8 schermate del gioco per guardarlo
 node test/calibra.js       # simula centinaia di partite e misura la difficoltà
 ```
 
