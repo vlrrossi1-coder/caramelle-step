@@ -1,0 +1,268 @@
+/* stile.css — Marmellata, prototipo.
+ * Scuro caldo, vetro e zucchero: la gelatina deve sembrare materia, non un cerchio.
+ */
+
+:root {
+  --fondo: #1b0d14;
+  --fondo-2: #2b1420;
+  --crema: #ffeccf;
+  --crema-soft: rgba(255, 236, 207, 0.66);
+  --muta: rgba(255, 236, 207, 0.42);
+  --ottone: #ffc65c;
+  --lampone: #ff5d7e;
+  --font: "Nunito", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --display: "Fredoka", "Nunito", "Segoe UI", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  font-family: var(--font);
+  color: var(--crema);
+  background:
+    radial-gradient(90% 60% at 50% -10%, #4a2030 0%, transparent 60%),
+    radial-gradient(80% 60% at 10% 110%, #40202c 0%, transparent 65%),
+    linear-gradient(178deg, var(--fondo-2) 0%, var(--fondo) 55%, #120810 100%);
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+::selection { background: var(--lampone); color: #2b0008; }
+
+/* ---------------------------------------------------------------- testata */
+
+.testata {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: max(10px, env(safe-area-inset-top)) 16px 4px;
+}
+
+.testata__titolo { min-width: 0; }
+
+.testata h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 25px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  color: var(--crema);
+  text-shadow: 0 6px 18px rgba(255, 120, 90, 0.3);
+}
+
+.testata__giorno {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muta);
+}
+
+.testata__giorno.is-oggi { color: rgba(255, 198, 92, 0.85); }
+
+.punti {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.punti__blocco {
+  display: grid;
+  gap: 1px;
+  justify-items: end;
+  padding: 5px 11px 6px;
+  border-radius: 13px;
+  background: rgba(255, 236, 207, 0.06);
+  border: 1px solid rgba(255, 236, 207, 0.1);
+}
+
+.punti__blocco--record { background: rgba(255, 198, 92, 0.08); border-color: rgba(255, 198, 92, 0.22); }
+
+.punti__etichetta {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muta);
+}
+
+.punti__num {
+  font-family: var(--display);
+  font-size: 19px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* ------------------------------------------------------------------ campo */
+
+.campo {
+  flex: 1 1 auto;
+  position: relative;
+  min-height: 0;
+}
+
+#tela {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  position: absolute;
+  inset: 0;
+}
+
+/* ------------------------------------------------------------------ piede */
+
+.piede {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 16px max(10px, env(safe-area-inset-bottom));
+}
+
+.piede__nota {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--muta);
+  max-width: 62%;
+}
+
+.suono {
+  flex: 0 0 auto;
+  padding: 8px 13px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 236, 207, 0.16);
+  background: rgba(255, 236, 207, 0.06);
+  color: var(--crema-soft);
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.suono[aria-pressed="false"] {
+  color: rgba(255, 236, 207, 0.32);
+  border-color: rgba(255, 236, 207, 0.08);
+}
+
+/* ------------------------------------------------------------------- fine */
+
+.fine {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(12, 4, 9, 0.74);
+  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
+  animation: entra 220ms ease both;
+}
+
+.fine[hidden] { display: none; }
+
+@keyframes entra { from { opacity: 0; } to { opacity: 1; } }
+
+.fine__scheda {
+  width: min(340px, 100%);
+  padding: 22px 20px 18px;
+  border-radius: 22px;
+  background: linear-gradient(168deg, #3a1a28, #220f18);
+  border: 1px solid rgba(255, 236, 207, 0.12);
+  box-shadow: 0 30px 60px -26px #000;
+  text-align: center;
+}
+
+.fine__titolo {
+  margin: 0 0 14px;
+  font-family: var(--display);
+  font-size: 23px;
+  font-weight: 600;
+  color: var(--crema);
+}
+
+.fine__numeri {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.fine__numeri div {
+  flex: 1 1 0;
+  display: grid;
+  gap: 3px;
+  padding: 9px 8px;
+  border-radius: 14px;
+  background: rgba(255, 236, 207, 0.05);
+  border: 1px solid rgba(255, 236, 207, 0.08);
+}
+
+.fine__numeri span {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muta);
+}
+
+.fine__numeri strong {
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--crema);
+}
+
+.fine__bottone {
+  width: 100%;
+  padding: 14px;
+  border: none;
+  border-radius: 16px;
+  font-family: var(--display);
+  font-size: 17px;
+  font-weight: 600;
+  color: #2b0713;
+  background: linear-gradient(160deg, #ffe1a0, #ff8a6a 60%, #ff5d7e);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 10px 24px -10px rgba(255, 93, 126, 0.8);
+  cursor: pointer;
+}
+
+.fine__bottone:active { transform: translateY(1px); }
+
+.fine__nota {
+  display: block;
+  margin-top: 11px;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--muta);
+}
+
+@media (max-height: 620px) {
+  .testata h1 { font-size: 21px; }
+  .piede__nota { display: none; }
+}

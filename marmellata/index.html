@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b0d14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Marmellata</title>
+<link rel="stylesheet" href="../caratteri-fredoka.css">
+<link rel="stylesheet" href="../caratteri-nunito.css">
+<link rel="stylesheet" href="stile.css">
+</head>
+<body>
+
+<header class="testata">
+  <div class="testata__titolo">
+    <h1>Marmellata</h1>
+    <span class="testata__giorno" id="giornaliera">sfida di oggi</span>
+  </div>
+  <div class="punti">
+    <div class="punti__blocco">
+      <span class="punti__etichetta">Punti</span>
+      <strong class="punti__num" id="punteggio">0</strong>
+    </div>
+    <div class="punti__blocco punti__blocco--record">
+      <span class="punti__etichetta">Record</span>
+      <strong class="punti__num" id="record">0</strong>
+    </div>
+  </div>
+</header>
+
+<main class="campo">
+  <canvas id="tela" aria-label="Il barattolo con le gelatine"></canvas>
+</main>
+
+<footer class="piede">
+  <span class="piede__nota">Trascina col dito e lascia cadere. Tre uguali si fondono.</span>
+  <button class="suono" id="suono" type="button" aria-pressed="true">Suono acceso</button>
+</footer>
+
+<div class="fine" id="fine" hidden>
+  <div class="fine__scheda" role="dialog" aria-modal="true" aria-labelledby="fine-titolo">
+    <h2 class="fine__titolo" id="fine-titolo">Barattolo chiuso</h2>
+    <div class="fine__numeri">
+      <div><span>Punti</span><strong id="fine-punti">0</strong></div>
+      <div><span>Catena più lunga</span><strong id="fine-catena">0</strong></div>
+    </div>
+    <button class="fine__bottone" id="rigioca" type="button">Rigioca</button>
+    <span class="fine__nota">Stesso seme del giorno: tutti fanno la stessa partita.</span>
+  </div>
+</div>
+
+<script src="motore.js"></script>
+<script src="gioco.js"></script>
+</body>
+</html>
