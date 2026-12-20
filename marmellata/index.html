@@ -6,52 +6,127 @@
 <meta name="theme-color" content="#1b0d14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Marmellata">
 <title>Marmellata</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icona.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../caratteri-fredoka.css">
 <link rel="stylesheet" href="../caratteri-nunito.css">
 <link rel="stylesheet" href="stile.css">
 </head>
 <body>
 
-<header class="testata">
-  <div class="testata__titolo">
-    <h1>Marmellata</h1>
-    <span class="testata__giorno" id="giornaliera">sfida di oggi</span>
-  </div>
-  <div class="punti">
-    <div class="punti__blocco">
-      <span class="punti__etichetta">Punti</span>
-      <strong class="punti__num" id="punteggio">0</strong>
+<!-- ================================ HOME ================================ -->
+<section class="schermata" id="schermata-home">
+  <header class="testata">
+    <div>
+      <h1 class="titolo">Marmellata</h1>
+      <p class="sottotitolo">Gelatine morbide, barattoli piccoli</p>
     </div>
-    <div class="punti__blocco punti__blocco--record">
-      <span class="punti__etichetta">Record</span>
-      <strong class="punti__num" id="record">0</strong>
+    <button class="tondo" id="suono" type="button" aria-pressed="true">Suono acceso</button>
+  </header>
+
+  <div class="home__numeri">
+    <div><span>Record</span><strong id="home-miglior">0</strong></div>
+    <div><span>Monete</span><strong id="monete">0</strong></div>
+    <div><span>Barattoli</span><strong id="home-barattoli">1/12</strong></div>
+  </div>
+
+  <div class="home__azioni">
+    <button class="bottone bottone--grande" id="home-gioca" type="button">Gioca</button>
+    <button class="bottone bottone--oggi" id="home-oggi" type="button">Sfida di oggi</button>
+    <div class="home__riga">
+      <button class="bottone" id="home-collezione" type="button">Collezione</button>
+      <button class="bottone" id="home-laboratorio" type="button">Laboratorio</button>
     </div>
   </div>
-</header>
 
-<main class="campo">
-  <canvas id="tela" aria-label="Il barattolo con le gelatine"></canvas>
-</main>
+  <h2 class="sotto-titolo">Missioni</h2>
+  <ul class="missioni" id="missioni-lista"></ul>
 
-<footer class="piede">
-  <span class="piede__nota">Trascina col dito e lascia cadere. Tre uguali si fondono.</span>
-  <button class="suono" id="suono" type="button" aria-pressed="true">Suono acceso</button>
-</footer>
+  <section class="aiuto">
+    <h2 class="sotto-titolo">Come si gioca</h2>
+    <ol>
+      <li>Trascina il dito sul barattolo: la gelatina ti segue in cima.</li>
+      <li>Solleva il dito per lasciarla cadere. Due uguali che si sfiorano diventano una più grande.</li>
+      <li>Se una gelatina resta sopra la linea per troppo tempo, il barattolo si chiude.</li>
+    </ol>
+  </section>
 
+  <p class="piede-nota">Stesso seme del giorno per tutti: chi gioca oggi fa la tua stessa partita.</p>
+</section>
+
+<!-- ================================ GIOCO ================================ -->
+<section class="schermata" id="schermata-gioco" hidden>
+  <header class="hud">
+    <button class="freccia" id="gioco-indietro" type="button" aria-label="Torna alla home">‹</button>
+    <div class="hud__punti">
+      <span class="hud__etichetta" id="giornaliera">sfida di oggi</span>
+      <strong class="hud__num" id="punteggio">0</strong>
+    </div>
+    <div class="hud__destra">
+      <div class="hud__blocco"><span>Record</span><strong id="record">0</strong></div>
+      <div class="hud__blocco"><span>Monete</span><strong id="monete-gioco">0</strong></div>
+    </div>
+  </header>
+
+  <main class="campo">
+    <canvas id="tela" aria-label="Il barattolo con le gelatine"></canvas>
+  </main>
+
+  <footer class="piede">
+    <span class="piede__nota">Trascina e lascia cadere. Le uguali si fondono.</span>
+    <button class="piede__clip" id="clip" type="button">Salva clip</button>
+  </footer>
+</section>
+
+<!-- ============================= COLLEZIONE ============================= -->
+<section class="schermata" id="schermata-collezione" hidden>
+  <header class="testata">
+    <div>
+      <h1 class="titolo titolo--piccolo">Collezione</h1>
+      <p class="sottotitolo" id="coll-nota"></p>
+    </div>
+    <button class="tondo" id="coll-indietro" type="button">Indietro</button>
+  </header>
+  <ul class="coll-grid" id="coll-grid"></ul>
+</section>
+
+<!-- ============================= LABORATORIO ============================ -->
+<section class="schermata" id="schermata-laboratorio" hidden>
+  <header class="testata">
+    <div>
+      <h1 class="titolo titolo--piccolo">Laboratorio</h1>
+      <p class="sottotitolo">Le monete si guadagnano giocando</p>
+    </div>
+    <div class="lab__soldi">
+      <span>Monete</span>
+      <strong id="lab-monete">0</strong>
+    </div>
+    <button class="tondo" id="lab-indietro" type="button">Indietro</button>
+  </header>
+  <ul class="lab-lista" id="lab-lista"></ul>
+  <p class="piede-nota">Ogni partita dà monete: più punti fai e più fusioni incateni, più ne guadagni.</p>
+</section>
+
+<!-- ================================= FINE =============================== -->
 <div class="fine" id="fine" hidden>
   <div class="fine__scheda" role="dialog" aria-modal="true" aria-labelledby="fine-titolo">
     <h2 class="fine__titolo" id="fine-titolo">Barattolo chiuso</h2>
     <div class="fine__numeri">
       <div><span>Punti</span><strong id="fine-punti">0</strong></div>
-      <div><span>Catena più lunga</span><strong id="fine-catena">0</strong></div>
+      <div><span>Catena</span><strong id="fine-catena">0</strong></div>
+      <div><span>Monete</span><strong id="fine-monete">+0</strong></div>
     </div>
+    <ul class="fine__lista" id="fine-missioni"></ul>
+    <ul class="fine__lista" id="fine-barattoli"></ul>
     <button class="fine__bottone" id="rigioca" type="button">Rigioca</button>
-    <span class="fine__nota">Stesso seme del giorno: tutti fanno la stessa partita.</span>
+    <button class="fine__secondo" id="fine-home" type="button">Home</button>
   </div>
 </div>
 
 <script src="motore.js"></script>
+<script src="meta.js"></script>
 <script src="gioco.js"></script>
 </body>
 </html>

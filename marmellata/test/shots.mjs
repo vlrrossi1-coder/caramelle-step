@@ -86,20 +86,35 @@ async function scatta(nome) {
   console.log('  salvato .shot-' + nome + '.png');
 }
 
-await scatta('vuoto');
+await scatta('home');
+
+await evalIn("document.getElementById('home-collezione').click()");
+await attesa(500);
+await scatta('collezione');
+
+await evalIn("document.getElementById('coll-indietro').click()");
+await attesa(300);
+await evalIn("document.getElementById('home-laboratorio').click()");
+await attesa(500);
+await scatta('laboratorio');
+
+await evalIn("document.getElementById('lab-indietro').click()");
+await attesa(300);
+await evalIn("document.getElementById('home-gioca').click()");
+await attesa(600);
 
 await evalIn(`(() => {
-  for (let i = 0; i < 16; i++) {
-    window.__marmellata.goccia(130 + (i % 6) * 20, i % 4, i % 3);
+  for (let i = 0; i < 14; i++) {
+    window.__marmellata.goccia(130 + (i % 5) * 30, i % 4, i % 3);
   }
   return true;
 })()`);
-await evalIn('window.__marmellata.avanza(3)');
+await evalIn('window.__marmellata.avanza(2.5)');
 await attesa(500);
 await scatta('partita');
 
 await evalIn(`(() => {
-  for (let i = 0; i < 22; i++) {
+  for (let i = 0; i < 24; i++) {
     window.__marmellata.goccia(110 + (i % 6) * 24, i % 4, 4);
   }
   return true;

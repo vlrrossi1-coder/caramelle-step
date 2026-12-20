@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="16%" r="86%">
+      <stop offset="0%" stop-color="#4a2030"/>
+      <stop offset="62%" stop-color="#2b1420"/>
+      <stop offset="100%" stop-color="#150810"/>
+    </radialGradient>
+    <linearGradient id="vetro" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0%" stop-color="#ffd9e6"/>
+      <stop offset="55%" stop-color="#ff6f8d"/>
+      <stop offset="100%" stop-color="#a3143c"/>
+    </linearGradient>
+    <linearGradient id="tappo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffe0a8"/>
+      <stop offset="100%" stop-color="#b9812f"/>
+    </linearGradient>
+    <radialGradient id="lampo" cx="34%" cy="22%" r="55%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#bg)"/>
+
+  <!-- vasetto -->
+  <rect x="126" y="96" width="260" height="60" rx="22" fill="url(#tappo)"/>
+  <rect x="140" y="150" width="232" height="272" rx="46" fill="url(#vetro)"/>
+  <rect x="140" y="150" width="232" height="272" rx="46" fill="url(#lampo)"/>
+  <ellipse cx="196" cy="204" rx="34" ry="22" fill="#ffffff" opacity="0.45" transform="rotate(-22 196 204)"/>
+
+  <!-- etichetta di carta -->
+  <rect x="168" y="286" width="176" height="86" rx="14" fill="#fff6e2"/>
+  <circle cx="206" cy="329" r="15" fill="#ff6f8d"/>
+  <circle cx="246" cy="329" r="15" fill="#a8d96b"/>
+  <circle cx="286" cy="329" r="15" fill="#7b86ef"/>
+  <rect x="186" y="352" width="140" height="8" rx="4" fill="#c9a98a"/>
+</svg>

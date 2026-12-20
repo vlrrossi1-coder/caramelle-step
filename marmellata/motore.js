@@ -80,6 +80,10 @@
         raggioAngolo: 26
       },
       linea: altezza * 0.18,   // sopra questa riga per troppo tempo: persa
+      // modificatori del laboratorio
+      tolleranza: TEMPO_SOPRA_LINEA,
+      bonusPunti: 1,
+      fortuna: 0,              // probabilità che la gelatina nasca già grande
       gelatine: [],
       punteggio: 0,
       fusioni: 0,
@@ -102,7 +106,11 @@
       massa: r * r,
       tempo: 0,
       sopra: 0,      // secondi passati sopra la linea
-      squash: 0,     // deformazione visiva, 0..1
+      // deformazione a molla: due assi con la loro velocità, tendono a 1
+      deformX: 1,
+      deformY: 1,
+      velX: 0,
+      velY: 0,
       fusa: false
     };
   }
@@ -117,9 +125,18 @@
 
   function limiti(g, b) {
     var r = g.r;
-    if (g.x - r < b.x0) { g.x = b.x0 + r; g.vx = Math.abs(g.vx) * RIMBALZO; g.squash = 0.8; }
-    if (g.x + r > b.x1) { g.x = b.x1 - r; g.vx = -Math.abs(g.vx) * RIMBALZO; g.squash = 0.8; }
-    if (g.y - r < b.y0) { g.y = b.y0 + r; g.vy = Math.abs(g.vy) * RIMBALZO; g.squash = 0.8; }
+    if (g.x - r < b.x0) {
+      g.x = b.x0 + r; g.vx = Math.abs(g.vx) * RIMBALZO;
+      g.deformX = 0.88; g.velX = 0.6;
+    }
+    if (g.x + r > b.x1) {
+      g.x = b.x1 - r; g.vx = -Math.abs(g.vx) * RIMBALZO;
+      g.deformX = 0.88; g.velX = -0.6;
+    }
+    if (g.y - r < b.y0) {
+      g.y = b.y0 + r; g.vy = Math.abs(g.vy) * RIMBALZO;
+      g.deformY = 0.88; g.velY = 0.6;
+    }
   }
 
   function coppia(a, b) {
@@ -168,7 +185,11 @@
     b.vx += (jt / b.massa) * tx * -1;
     b.vy += (jt / b.massa) * ty * -1;
 
-    if (normale < -260) { a.squash = Math.min(1, a.squash + 0.6); b.squash = Math.min(1, b.squash + 0.6); }
+    if (normale < -520) {
+      var botta = Math.min(0.2, (Math.abs(normale) - 520) / 2600);
+      schiaccia(a, botta);
+      schiaccia(b, botta);
+    }
   }
 
   function fondi(stato, a, b) {
@@ -183,11 +204,41 @@
     var nuova = creaGelatina(stato.prossimoId++, x, y, a.colore, livello);
     nuova.vy = (a.vy + b.vy) * 0.35;
     nuova.vx = (a.vx + b.vx) * 0.35;
-    nuova.squash = 0.5;
+    nuova.deformX = 0.84;
+    nuova.deformY = 1.18;
+    nuova.velX = 1.6;
+    nuova.velY = -1;
     nuova.appenaFusa = true;
     stato.gelatine.push(nuova);
 
     return nuova;
+  }
+
+  // una molla smorzata riporta la gelatina alla sua forma: è questo che la fa
+  // sembrare morbida invece che rigida
+  function molla(p, dt) {
+    var K = 260;
+    var SMORZA = 17;
+
+    p.velX += (1 - p.deformX) * K * dt;
+    p.velX -= p.velX * SMORZA * dt;
+    p.deformX += p.velX * dt;
+
+    p.velY += (1 - p.deformY) * K * dt;
+    p.velY -= p.velY * SMORZA * dt;
+    p.deformY += p.velY * dt;
+
+    // niente molle fuori controllo
+    if (p.deformX < 0.72) { p.deformX = 0.72; p.velX = 0; }
+    if (p.deformX > 1.32) { p.deformX = 1.32; p.velX = 0; }
+    if (p.deformY < 0.72) { p.deformY = 0.72; p.velY = 0; }
+    if (p.deformY > 1.32) { p.deformY = 1.32; p.velY = 0; }
+  }
+
+  function schiaccia(p, forza) {
+    var q = Math.min(0.42, forza);
+    p.deformY = 1 - q;
+    p.deformX = 1 + q * 0.8;
   }
 
   /* un passo di fisica. dt in secondi (consigliato 1/120) */
@@ -211,13 +262,13 @@
       p.vy *= ATTRITO_ARIA;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      p.squash = Math.max(0, p.squash - dt * 2.6);
+      molla(p, dt);
       limiti(p, b);
 
       // il fondo
       if (p.y + p.r > b.y1) {
         p.y = b.y1 - p.r;
-        if (Math.abs(p.vy) > 120) { p.squash = Math.min(1, Math.abs(p.vy) / 900); }
+        if (Math.abs(p.vy) > 320) { schiaccia(p, Math.min(0.16, Math.abs(p.vy) / 3200)); }
         p.vy = -Math.abs(p.vy) * RIMBALZO;
         p.vx *= 0.86;
       }
@@ -261,7 +312,7 @@
 
           catena++;
           var nuova = fondi(stato, a, c);
-          var punti = punteggioFusione(a.livello, catena);
+          var punti = Math.round(punteggioFusione(a.livello, catena) * (stato.bonusPunti || 1));
           stato.punteggio += punti;
           stato.fusioni++;
           if (catena > stato.catenaMassima) { stato.catenaMassima = catena; }
@@ -283,7 +334,7 @@
       if (p.tempo < TEMPO_APPENA_NATA) { continue; }
       if (p.y - p.r < stato.linea) {
         p.sopra += dt;
-        if (p.sopra > TEMPO_SOPRA_LINEA) { stato.persa = true; }
+        if (p.sopra > (stato.tolleranza || TEMPO_SOPRA_LINEA)) { stato.persa = true; }
         sopra = true;
       } else {
         p.sopra = Math.max(0, p.sopra - dt * 2);

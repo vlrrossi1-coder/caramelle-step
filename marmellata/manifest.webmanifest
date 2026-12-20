@@ -1,0 +1,16 @@
+{
+  "name": "Marmellata",
+  "short_name": "Marmellata",
+  "description": "Puzzle di gelatine morbide: fai cadere, fondi, riempi il barattolo.",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1b0d14",
+  "theme_color": "#1b0d14",
+  "icons": [
+    { "src": "icona.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icona.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

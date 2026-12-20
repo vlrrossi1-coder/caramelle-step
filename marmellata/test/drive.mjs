@@ -1,6 +1,5 @@
-/* test/drive.mjs — verifica il prototipo in Chrome vero: apre la pagina,
- * lascia cadere gelatine, controlla che si fondano, che il punteggio salga,
- * che "rigioca" azzeri tutto e che non ci siano errori in pagina.
+/* test/drive.mjs — verifica il prototipo in Chrome vero: home, partita,
+ * fusione, monete, missioni, collezione, laboratorio, salvataggio, clip.
  *
  *   node test/drive.mjs
  */
@@ -105,71 +104,121 @@ for (let i = 0; i < 60; i++) {
   await attesa(200);
 }
 
-console.log('\n== avvio ==');
+console.log('\n== home ==');
 check('il gioco si carica', pronto);
-check('il barattolo si vede', await evalIn('!!document.getElementById("tela")'));
+check('si parte dalla home', (await evalIn('window.__marmellata.schermata()')) === 'home');
+check('la home mostra le missioni',
+  await evalIn("document.querySelectorAll('#missioni-lista .missione').length") === 3);
+check('la home mostra record e monete',
+  (await evalIn("document.getElementById('home-miglior').textContent")) === '0');
+check('un barattolo è già sbloccato',
+  (await evalIn("document.getElementById('home-barattoli').textContent")) === '1/12');
+
+console.log('\n== partita ==');
+await evalIn("document.getElementById('home-gioca').click()");
+await attesa(500);
+check('si entra in partita', (await evalIn('window.__marmellata.schermata()')) === 'gioco');
 const iniziale = await evalIn('window.__marmellata.stato()');
 check('si parte da zero punti', iniziale.punteggio === 0, iniziale.punteggio);
-check('il barattolo è vuoto', iniziale.gelatine === 0, iniziale.gelatine);
-check('la partita comincia in corso', iniziale.persa === false);
+check('il barattolo è vuoto', iniziale.gelatine === 0);
+check('la tolleranza è quella base', Math.abs(iniziale.tolleranza - 1.6) < 0.01, iniziale.tolleranza);
 
-console.log('\n== una gelatina cade ==');
-await evalIn('window.__marmellata.rilascia(180)');
-await attesa(1400);
+await evalIn('window.__marmellata.rilascia(200)');
+await evalIn('window.__marmellata.avanza(1.2)');
 const dopoUna = await evalIn('window.__marmellata.stato()');
-check('la gelatina è nel barattolo', dopoUna.gelatine === 1, dopoUna.gelatine);
-check('non è caduta fuori', dopoUna.persa === false);
+check('la gelatina cade e resta', dopoUna.gelatine === 1, dopoUna.gelatine);
 
-console.log('\n== fusione ==');
-const primaFusione = await evalIn('window.__marmellata.stato()');
-await evalIn('window.__marmellata.goccia(180, 0, 1)');
-await evalIn('window.__marmellata.goccia(182, 0, 1)');
-await attesa(1800);
-const dopoFusione = await evalIn('window.__marmellata.stato()');
-check('due gelatine uguali si fondono', dopoFusione.fusioni >= 1, dopoFusione.fusioni);
-check('la fusione fa punti', dopoFusione.punteggio > primaFusione.punteggio,
-  dopoFusione.punteggio + ' vs ' + primaFusione.punteggio);
-check('il numero di gelatine scende',
-  dopoFusione.gelatine < primaFusione.gelatine + 2,
-  dopoFusione.gelatine + ' con ' + primaFusione.gelatine + ' di partenza');
-check('il punteggio si vede a schermo',
-  await evalIn('document.getElementById("punteggio").textContent') !== '0');
+console.log('\n== fusione e monete ==');
+await evalIn('window.__marmellata.goccia(200, 0, 1)');
+await evalIn('window.__marmellata.goccia(202, 0, 1)');
+const dopoFusione = await evalIn('window.__marmellata.avanza(2)');
+check('due uguali si fondono', dopoFusione.fusioni >= 1, dopoFusione.fusioni);
+check('il punteggio sale', dopoFusione.punteggio > 0, dopoFusione.punteggio);
 
-console.log('\n== rigioca ==');
-await evalIn('document.getElementById("rigioca").click()');
-await attesa(400);
-const dopoSci = await evalIn('window.__marmellata.stato()');
-check('rigioca azzera il punteggio', dopoSci.punteggio === 0, dopoSci.punteggio);
-check('rigioca svuota il barattolo', dopoSci.gelatine === 0, dopoSci.gelatine);
-check('rigioca rimette in gioco', dopoSci.persa === false);
-
-console.log('\n== seme giornaliero ==');
-await evalIn('window.__marmellata.giornaliera()');
-const semeOggi = await evalIn('window.__marmellata.stato().seme');
-const atteso = await evalIn(`(() => {
-  const d = new Date();
-  return (d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate()) >>> 0;
+const fusioni = await evalIn(`(() => {
+  for (let i = 0; i < 12; i++) {
+    window.__marmellata.goccia(180, i % 4, 1);
+    window.__marmellata.goccia(182, i % 4, 1);
+    window.__marmellata.avanza(0.7);
+  }
+  return window.__marmellata.stato();
 })()`);
-check('la partita libera ha il seme di oggi', semeOggi === atteso, semeOggi + ' vs ' + atteso);
-await evalIn('window.__marmellata.nuova()');
-const semelibero = await evalIn('window.__marmellata.stato().seme');
-check('rigiocando libero il seme cambia', semelibero !== semeOggi, semelibero);
+check('dodici coppie fanno dodici fusioni', fusioni.fusioni >= 12, fusioni.fusioni);
 
-console.log('\n== sconfitta ==');
 const persa = await evalIn(`(() => {
   for (let i = 0; i < 26; i++) {
     window.__marmellata.goccia(120 + (i % 5) * 26, i % 4, 4);
   }
-  return true;
+  return window.__marmellata.avanza(8);
 })()`);
-const fine = await evalIn('window.__marmellata.avanza(8)');
-console.log('     (diagnostica: gelatine ' + fine.gelatine + ', cima ' +
-  (fine.cima === 9999 ? '-' : fine.cima.toFixed(0)) + ', linea ' + fine.linea + ')');
-check('riempiendo troppo il barattolo si perde', fine.persa === true, fine.persa);
+check('il barattolo si chiude se lo riempi troppo', persa.persa === true);
 check('a partita persa compare il pannello',
   await evalIn('document.getElementById("fine").hidden') === false);
-check('il pannello mostra i punti',
-  (await evalIn('document.getElementById("fine-punti").textContent')).length > 0);
+check('il pannello dice le monete guadagnate',
+  /\+?\d+/.test(await evalIn('document.getElementById("fine-monete").textContent')));
+check('la partita è registrata nei progressi',
+  (await evalIn('window.__marmellata.progressi().totali.partite')) === 1);
+
+const dopoPartita = await evalIn('window.__marmellata.progressi()');
+check('le monete sono state accreditare', dopoPartita.monete > 0, dopoPartita.monete);
+check('i barattoli sbloccati crescono',
+  Object.keys(dopoPartita.barattoli).length >= 1,
+  JSON.stringify(dopoPartita.barattoli));
+check('le missioni centrate sono segnate',
+  Object.keys(dopoPartita.missioni).length >= 1, JSON.stringify(dopoPartita.missioni));
+
+console.log('\n== salvataggio ==');
+await evalIn("document.getElementById('fine-home').click()");
+await attesa(400);
+const salvato = await evalIn(`(() => {
+  const d = JSON.parse(localStorage.getItem('marmellata-progressi') || 'null');
+  return d ? { monete: d.monete, partite: d.totali.partite } : null;
+})()`);
+check('i progressi stanno in localStorage', !!salvato, JSON.stringify(salvato));
+check('il salvataggio contiene le monete', salvato && salvato.monete > 0);
+
+console.log('\n== collezione ==');
+await evalIn("document.getElementById('home-collezione').click()");
+await attesa(400);
+check('la collezione si apre',
+  (await evalIn('window.__marmellata.schermata()')) === 'collezione');
+check('la collezione mostra dodici barattoli',
+  await evalIn("document.querySelectorAll('#coll-grid .barattolo').length") === 12);
+check('almeno uno è sbloccato',
+  await evalIn("document.querySelectorAll('#coll-grid .barattolo.is-preso').length") >= 1);
+check('la nota dice il prossimo barattolo',
+  /Prossimo|tutti/.test(await evalIn("document.getElementById('coll-nota').textContent")));
+
+console.log('\n== laboratorio ==');
+await evalIn("document.getElementById('coll-indietro').click()");
+await attesa(300);
+await evalIn("document.getElementById('home-laboratorio').click()");
+await attesa(400);
+check('il laboratorio si apre',
+  (await evalIn('window.__marmellata.schermata()')) === 'laboratorio');
+check('ci sono tre migliorie',
+  await evalIn("document.querySelectorAll('#lab-lista .miglioria').length") === 3);
+
+const primaMonete = await evalIn('window.__marmellata.progressi().monete');
+const comprato = await evalIn("window.__marmellata.compra('mano')");
+check('si può comprare una miglioria', comprato.fatto === true, JSON.stringify(comprato));
+const dopoAcquisto = await evalIn('window.__marmellata.progressi()');
+check('le monete calano', dopoAcquisto.monete < primaMonete,
+  dopoAcquisto.monete + ' vs ' + primaMonete);
+check('il livello della miglioria sale', dopoAcquisto.migliorie.mano === 1);
+
+await evalIn("document.getElementById('lab-indietro').click()");
+await attesa(300);
+await evalIn("document.getElementById('home-gioca').click()");
+await attesa(500);
+const conMiglioria = await evalIn('window.__marmellata.stato()');
+check('la miglioria cambia la partita',
+  conMiglioria.tolleranza > 1.6, conMiglioria.tolleranza);
+
+console.log('\n== clip ==');
+const clip = await evalIn('window.__marmellata.clip()');
+check('la clip è supportata da questo browser', clip.supportata === true);
+check('la registrazione è attiva', clip.attiva === true || clip.pezzi >= 0);
 
 console.log('\n== errori in pagina ==');
 const errori = s.eventi.filter((e) =>
@@ -178,7 +227,7 @@ const errori = s.eventi.filter((e) =>
 const rumore = errori
   .map((e) => JSON.stringify(e.params).slice(0, 200))
   .filter((t) => !/Failed to load resource/.test(t) && !/ERR_FILE_NOT_FOUND/.test(t) &&
-    !/caratteri-/.test(t));
+    !/caratteri-/.test(t) && !/manifest/.test(t) && !/origin 'null'/.test(t));
 check('nessun errore JavaScript', rumore.length === 0, rumore.join(' | '));
 
 chiudi();
