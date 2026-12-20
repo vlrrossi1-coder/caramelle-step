@@ -1,0 +1,937 @@
+/* =====================================================================
+ *  game.js — mappa dei livelli, partita, obiettivi
+ * ===================================================================== */
+(function () {
+  'use strict';
+
+  var CFG = window.GAME_CONFIG;
+  var E = window.MatchEngine;
+  var S = window.Suono;
+  var L = window.Livelli;
+
+  var ROWS = CFG.righe;
+  var COLS = CFG.colonne;
+  var PEZZI = CFG.caramelle;
+  var CAPITOLI = CFG.capitoli || ['Tappa'];
+  var SALVATAGGIO = 'caramelle-v1';
+  var BONUS_MOSSA = 120;
+
+  /* ------------------------------------------------------------- elementi */
+
+  var elMappa = document.getElementById('schermata-mappa');
+  var elGioco = document.getElementById('schermata-gioco');
+
+  var mappaTitolo = document.getElementById('mappa-titolo');
+  var mappaSottotitolo = document.getElementById('mappa-sottotitolo');
+  var mappaNodi = document.getElementById('mappa-nodi');
+  var tappaNome = document.getElementById('tappa-nome');
+  var tappaNum = document.getElementById('tappa-num');
+  var tappaPrev = document.getElementById('tappa-prev');
+  var tappaNext = document.getElementById('tappa-next');
+  var btnGioca = document.getElementById('btn-gioca');
+
+  var boardEl = document.getElementById('board');
+  var livelloNomeEl = document.getElementById('level-name');
+  var livelloNumEl = document.getElementById('level-num');
+  var goalLabel = document.getElementById('goal-label');
+  var goalValue = document.getElementById('goal-value');
+  var scoreMini = document.getElementById('score');
+  var mosseEl = document.getElementById('moves');
+  var mosseBox = document.getElementById('moves-box');
+  var barFill = document.getElementById('progress-fill');
+  var stelleHud = Array.prototype.slice.call(document.querySelectorAll('#stars .star'));
+
+  var overlay = document.getElementById('overlay');
+  var cardStars = document.getElementById('card-stars');
+  var cardTitle = document.getElementById('card-title');
+  var cardMsg = document.getElementById('card-msg');
+  var cardScore = document.getElementById('card-score');
+  var btnPrimary = document.getElementById('btn-primary');
+  var btnSecondary = document.getElementById('btn-secondary');
+  var btnTerzo = document.getElementById('btn-terzo');
+
+  var toastEl = document.getElementById('toast');
+  var btnAudio = document.getElementById('btn-audio');
+  var btnRestart = document.getElementById('btn-restart');
+  var btnMappa = document.getElementById('btn-mappa');
+
+  var pulsantiVite = Array.prototype.slice.call(document.querySelectorAll('[data-vite]'));
+  var numeriVite = Array.prototype.slice.call(document.querySelectorAll('[data-vite-num]'));
+
+  var vignettaEl = document.getElementById('vignetta');
+  var vignettaNum = document.getElementById('vignetta-num');
+  var vignettaTesto = document.getElementById('vignetta-testo');
+  var btnVignetta = document.getElementById('btn-vignetta');
+
+  /* ---------------------------------------------------------------- stato */
+
+  var board = [];
+  var elements = new Map();      // id caramella -> nodo DOM
+
+  var livello = null;            // definizione del livello in corso
+  var gel = null;                // griglia gelatina (0/1) o null
+  var gelTotale = 0;
+  var raccolti = 0;
+  var punti = 0;
+  var mosse = 0;
+
+  var cellSize = 56;
+  var busy = false;
+  var selected = null;
+  var dragFrom = null;
+
+  var progresso = { sbloccato: 1, stelle: {} };
+  var tappa = 0;
+  var schermata = 'mappa';
+  var _ultimoObiettivo = '';
+
+  var vite = 0;
+  var prossimaProva = 1;
+  var mazzoBattute = [];
+  var tavole = 0;
+
+  /* -------------------------------------------------------------- utility */
+
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  function toast(testo) {
+    toastEl.textContent = testo;
+    toastEl.hidden = false;
+    toastEl.classList.remove('is-on');
+    void toastEl.offsetWidth;
+    toastEl.classList.add('is-on');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { toastEl.hidden = true; }, 950);
+  }
+
+  function testaOcoda(lista) {
+    if (!lista || !lista.length) { return ''; }
+    if (!testaOcoda._i) { testaOcoda._i = 0; }
+    var v = lista[testaOcoda._i % lista.length];
+    testaOcoda._i++;
+    return v;
+  }
+
+  function mostraSchermata(nome) {
+    schermata = nome;
+    elMappa.hidden = nome !== 'mappa';
+    elGioco.hidden = nome !== 'gioco';
+  }
+
+  /* -------------------------------------------------------------- misura */
+
+  function layout() {
+    if (schermata !== 'gioco') { return; }
+    var stage = elGioco.querySelector('.stage');
+    var w = stage.clientWidth;
+    var h = stage.clientHeight;
+    var nuova = Math.floor(Math.min(w / COLS, h / ROWS));
+    cellSize = Math.max(26, Math.min(64, nuova));
+    document.documentElement.style.setProperty('--cell', cellSize + 'px');
+    boardEl.style.width = cellSize * COLS + 'px';
+    boardEl.style.height = cellSize * ROWS + 'px';
+
+    for (var r = 0; r < ROWS; r++) {
+      for (var c = 0; c < COLS; c++) {
+        var t = board[r] && board[r][c];
+        if (!t) { continue; }
+        var el = elements.get(t.id);
+        if (el) { place(el, r, c, false); }
+      }
+    }
+  }
+
+  function place(el, r, c, anima) {
+    if (!anima) { el.style.transition = 'none'; }
+    el.style.transform = 'translate(' + (c * cellSize) + 'px,' + (r * cellSize) + 'px)';
+    if (!anima) {
+      void el.offsetWidth;
+      el.style.transition = '';
+    }
+  }
+
+  /* ---------------------------------------------------------------- render */
+
+  function creaTileEl(tile) {
+    var p = PEZZI[tile.face];
+    var el = document.createElement('div');
+    el.className = 'tile';
+    el.dataset.id = tile.id;
+    el.dataset.pezzo = tile.face;
+    el.style.setProperty('--face', p.color);
+    el.style.setProperty('--face2', p.color2 || p.color);
+    el.style.setProperty('--ink', p.ink || '#ffffff');
+    if (tile.special === 'row') { el.classList.add('tile--row'); }
+    if (tile.special === 'col') { el.classList.add('tile--col'); }
+    if (tile.special === 'bomb') { el.classList.add('tile--bomb'); }
+
+    var inner = document.createElement('div');
+    inner.className = 'tile__inner';
+
+    var simbolo = document.createElement('span');
+    simbolo.className = 'tile__simbolo';
+    simbolo.textContent = p.simbolo;
+    inner.appendChild(simbolo);
+
+    el.appendChild(inner);
+    return el;
+  }
+
+  function renderAll(spawnMap, quieto) {
+    var visti = new Set();
+    var r, c;
+
+    for (r = 0; r < ROWS; r++) {
+      for (c = 0; c < COLS; c++) {
+        var t = board[r][c];
+        if (!t) { continue; }
+        visti.add(t.id);
+        var el = elements.get(t.id);
+        if (!el) {
+          el = creaTileEl(t);
+          elements.set(t.id, el);
+          boardEl.appendChild(el);
+          var partenza = spawnMap && spawnMap.has(t.id) ? spawnMap.get(t.id) : r;
+          place(el, partenza, c, false);
+          place(el, r, c, true);
+          if (!quieto) { el.classList.add('is-new'); }
+        } else {
+          place(el, r, c, true);
+        }
+        el.classList.toggle('is-gel', !!(gel && gel[r][c]));
+      }
+    }
+
+    elements.forEach(function (el, id) {
+      if (!visti.has(id)) {
+        el.remove();
+        elements.delete(id);
+      }
+    });
+
+    if (selected) { evidenzia(selected[0], selected[1], true); }
+  }
+
+  function evidenzia(r, c, on) {
+    var t = board[r] && board[r][c];
+    if (!t) { return; }
+    var el = elements.get(t.id);
+    if (el) { el.classList.toggle('is-selected', !!on); }
+  }
+
+  function setSelected(p) {
+    if (selected) { evidenzia(selected[0], selected[1], false); }
+    selected = p;
+    if (p) { evidenzia(p[0], p[1], true); }
+  }
+
+  /* ------------------------------------------------------------------ hud */
+
+  function calcolaStelle() {
+    var st = livello.stelle;
+    var n = 0;
+    if (punti >= st[2]) { n = 3; }
+    else if (punti >= st[1]) { n = 2; }
+    else if (punti >= st[0]) { n = 1; }
+    return n;
+  }
+
+  function scriviObiettivo(etichetta, valoreHtml) {
+    goalLabel.textContent = etichetta;
+    if (valoreHtml !== _ultimoObiettivo) {
+      goalValue.innerHTML = valoreHtml;
+      _ultimoObiettivo = valoreHtml;
+    }
+  }
+
+  function aggiornaHud() {
+    if (!livello) { return; }
+    var o = livello.obiettivo;
+    var quota = 0;
+    var etichetta = 'Punti';
+    var valore = '0';
+
+    livelloNumEl.textContent = String(livello.numero);
+    livelloNomeEl.textContent = CAPITOLI[livello.capitolo % CAPITOLI.length] ||
+      ('Tappa ' + (livello.capitolo + 1));
+
+    mosseEl.textContent = String(Math.max(0, mosse));
+    mosseBox.classList.toggle('is-low', mosse <= 5);
+
+    if (o.tipo === 'punti') {
+      etichetta = 'Punti ' + o.quantita.toLocaleString('it-IT');
+      valore = punti.toLocaleString('it-IT');
+      quota = o.quantita ? punti / o.quantita : 0;
+      scoreMini.hidden = true;
+    } else if (o.tipo === 'gelatina') {
+      var puliti = gelTotale - E.contaGelatina(gel);
+      etichetta = 'Gelatina';
+      valore = puliti + '/' + gelTotale;
+      quota = gelTotale ? puliti / gelTotale : 1;
+      scoreMini.hidden = false;
+    } else {
+      var p = PEZZI[o.faccia];
+      etichetta = 'Raccogli';
+      valore = '<span class="goal__simbolo" style="color:' + p.color + '">' +
+        p.simbolo + '</span> ' + raccolti + '/' + o.quantita;
+      quota = o.quantita ? raccolti / o.quantita : 0;
+      scoreMini.hidden = false;
+    }
+
+    scriviObiettivo(etichetta, valore);
+    barFill.style.width = (Math.min(1, Math.max(0, quota)) * 100).toFixed(1) + '%';
+    scoreMini.textContent = punti.toLocaleString('it-IT');
+
+    var stelle = calcolaStelle();
+    stelleHud.forEach(function (s, i) { s.classList.toggle('is-on', i < stelle); });
+  }
+
+  /* --------------------------------------------------------------- obiettivo */
+
+  function obiettivoRaggiunto() {
+    if (!livello) { return false; }
+    var o = livello.obiettivo;
+    if (o.tipo === 'punti') { return punti >= o.quantita; }
+    if (o.tipo === 'gelatina') { return E.contaGelatina(gel) === 0; }
+    return raccolti >= o.quantita;
+  }
+
+  function descriviObiettivo() {
+    var o = livello.obiettivo;
+    if (o.tipo === 'punti') { return 'Punti ' + o.quantita.toLocaleString('it-IT'); }
+    if (o.tipo === 'gelatina') { return 'Gelatina ' + gelTotale; }
+    return 'Raccogli ' + o.quantita + ' ' + PEZZI[o.faccia].nome;
+  }
+
+  /* ---------------------------------------------------------------- livelli */
+
+  function iniziaLivello(n) {
+    n = Math.max(1, Math.min(L.TOTALE, Math.round(n)));
+    livello = L.genera(n);
+    punti = 0;
+    mosse = livello.mosse;
+    raccolti = 0;
+    gel = livello.gelatina ? E.creaGelatina(livello.gelatina, ROWS, COLS) : null;
+    gelTotale = livello.gelatina ? livello.gelatina.length : 0;
+
+    board = E.createBoard(ROWS, COLS, livello.facce, Math.random);
+    elements.forEach(function (el) { el.remove(); });
+    elements.clear();
+    selected = null;
+    dragFrom = null;
+    busy = false;
+    overlay.hidden = true;
+    _ultimoObiettivo = '';
+
+    mostraSchermata('gioco');
+    layout();
+    renderAll(null, true);
+    aggiornaHud();
+  }
+
+  /* ------------------------------------------------------------- cascate */
+
+  async function risolviCascate(primo) {
+    var res = primo;
+    var cascata = 1;
+    var o = livello.obiettivo;
+
+    while (res) {
+      punti += res.cells.length * E.BASE_POINTS * cascata;
+
+      res.cells.forEach(function (cell) {
+        var t = board[cell[0]][cell[1]];
+        if (t && o.tipo === 'raccogli' && t.face === o.faccia) { raccolti++; }
+        if (gel && gel[cell[0]][cell[1]]) { gel[cell[0]][cell[1]] = 0; }
+        var el = t && elements.get(t.id);
+        if (el) { el.classList.add('is-clearing'); }
+      });
+
+      res.spots.forEach(function (s) {
+        var t = board[s.r][s.c];
+        var el = t && elements.get(t.id);
+        if (el) { el.classList.add('is-blessed'); }
+      });
+
+      aggiornaHud();
+      if (res.spots.length) { S.beep(1050, 0.16, 'triangle', 0.05); }
+      if (cascata === 3) { toast('Combo x3!'); }
+      if (cascata === 5) { toast('Combo x5!'); }
+      if (cascata >= 7) { toast('Incredibile!'); }
+
+      await wait(175);
+
+      E.apply(board, res.cells, res.spots);
+      var nati = E.collapse(board, livello.facce, Math.random);
+      var mappa = new Map();
+      nati.forEach(function (s) { mappa.set(s.tile.id, s.startR); });
+      renderAll(mappa);
+      aggiornaHud();
+
+      await wait(210);
+      res = E.resolve(board, { origin: [] });
+      cascata++;
+    }
+  }
+
+  /* -------------------------------------------------------------- un turno */
+
+  async function tentaScambio(r1, c1, r2, c2) {
+    if (busy) { return; }
+    var a = board[r1][c1];
+    var b = board[r2][c2];
+    if (!a || !b) { return; }
+
+    busy = true;
+    setSelected(null);
+
+    board[r1][c1] = b;
+    board[r2][c2] = a;
+    renderAll(null);
+
+    await wait(205);
+
+    var res = E.resolve(board, { origin: [[r2, c2], [r1, c1]] });
+
+    if (!res) {
+      board[r1][c1] = a;
+      board[r2][c2] = b;
+      renderAll(null);
+      boardEl.classList.add('is-shaking');
+      setTimeout(function () { boardEl.classList.remove('is-shaking'); }, 340);
+      S.beep(170, 0.1, 'sine', 0.04);
+      await wait(240);
+      busy = false;
+      return;
+    }
+
+    mosse--;
+    aggiornaHud();
+    mosseBox.classList.add('is-tick');
+    setTimeout(function () { mosseBox.classList.remove('is-tick'); }, 170);
+    S.beep(560, 0.08, 'sine', 0.05);
+
+    await risolviCascate(res);
+    await fineTurno();
+
+    busy = false;
+  }
+
+  async function fineTurno() {
+    if (obiettivoRaggiunto()) {
+      await wait(260);
+      vittoria();
+      return;
+    }
+
+    if (!E.hasMoves(board)) {
+      toast('Mescolo le caramelle');
+      await wait(280);
+      if (!E.reshuffle(board, Math.random)) {
+        board = E.createBoard(ROWS, COLS, livello.facce, Math.random);
+        elements.forEach(function (el) { el.remove(); });
+        elements.clear();
+      }
+      renderAll(null);
+      await wait(320);
+    }
+
+    if (mosse <= 0) {
+      await wait(220);
+      sconfitta();
+    }
+  }
+
+  /* --------------------------------------------------------- fine livello */
+
+  function mostraCard(opz) {
+    cardStars.textContent = '';
+    var stelle = opz.stelle || 0;
+    for (var i = 0; i < 3; i++) {
+      var s = document.createElement('span');
+      s.className = 'star' + (i < stelle ? ' is-on' : '');
+      s.textContent = '★';
+      cardStars.appendChild(s);
+      if (i < stelle) {
+        (function (nodo, k) {
+          setTimeout(function () { nodo.classList.add('is-appear'); }, 120 + k * 140);
+        })(s, i);
+      }
+    }
+
+    cardTitle.textContent = opz.titolo;
+    cardMsg.textContent = opz.msg || '';
+    cardScore.textContent = opz.dettaglio || '';
+
+    btnPrimary.textContent = opz.primario.testo;
+    btnPrimary.onclick = opz.primario.azione;
+
+    if (opz.secondario) {
+      btnSecondary.hidden = false;
+      btnSecondary.textContent = opz.secondario.testo;
+      btnSecondary.onclick = opz.secondario.azione;
+    } else {
+      btnSecondary.hidden = true;
+    }
+
+    btnTerzo.hidden = !opz.terzo;
+    if (opz.terzo) {
+      btnTerzo.textContent = opz.terzo.testo;
+      btnTerzo.onclick = opz.terzo.azione;
+    }
+
+    overlay.hidden = false;
+  }
+
+  function vittoria() {
+    var bonus = Math.max(0, mosse) * BONUS_MOSSA;
+    punti += bonus;
+    var stelle = Math.max(1, calcolaStelle());
+    var n = livello.numero;
+
+    progresso.stelle[n] = Math.max(progresso.stelle[n] || 0, stelle);
+    if (n < L.TOTALE && n + 1 > progresso.sbloccato) { progresso.sbloccato = n + 1; }
+    salva();
+    aggiornaHud();
+
+    var ultimo = n >= L.TOTALE;
+
+    S.ok();
+    setTimeout(function () { S.beep(1320, 0.2, 'triangle', 0.05); }, 260);
+
+    mostraCard({
+      titolo: ultimo ? 'Hai finito tutti i livelli!' : 'Livello completato!',
+      msg: ultimo ? 'Mille livelli. Finiti tutti.' : testaOcoda(CFG.complimenti),
+      stelle: stelle,
+      dettaglio: 'Punti ' + punti.toLocaleString('it-IT') +
+        (bonus ? ' · bonus +' + bonus.toLocaleString('it-IT') : ''),
+      primario: ultimo
+        ? { testo: 'Torna alla mappa', azione: apriMappa }
+        : {
+            testo: 'Livello ' + (n + 1),
+            azione: function () {
+              if (n % 3 === 0) {
+                mostraVignetta(function () { iniziaLivello(n + 1); });
+              } else {
+                iniziaLivello(n + 1);
+              }
+            }
+          },
+      secondario: ultimo ? null : { testo: '🗺 Mappa', azione: apriMappa }
+    });
+  }
+
+  function sconfitta() {
+    S.beep(320, 0.18, 'sine', 0.05);
+    setTimeout(function () { S.beep(240, 0.22, 'sine', 0.05); }, 170);
+
+    mostraCard({
+      titolo: 'Mancava poco…',
+      msg: testaOcoda(CFG.ritentare),
+      stelle: 0,
+      dettaglio: descriviObiettivo() + ' · punti ' + punti.toLocaleString('it-IT'),
+      primario: vite > 0
+        ? {
+            testo: '♥ Usa una vita · +' + ((CFG.vite && CFG.vite.mossePerVita) || 5) + ' mosse',
+            azione: usaVita
+          }
+        : { testo: 'Riprova', azione: function () { iniziaLivello(livello.numero); } },
+      secondario: vite > 0
+        ? { testo: 'Riprova', azione: function () { iniziaLivello(livello.numero); } }
+        : (window.Prova ? { testo: '🔧 Banco di prova', azione: apriBancoDaPannello } : null),
+      terzo: { testo: 'Torna alla mappa', azione: apriMappa }
+    });
+  }
+
+  /* -------------------------------------------------------------- salvataggio */
+
+  function leggiProgresso() {
+    try {
+      var d = JSON.parse(localStorage.getItem(SALVATAGGIO) || '{}') || {};
+      if (!d.stelle || typeof d.stelle !== 'object') { d.stelle = {}; }
+      return d;
+    } catch (e) { return { sbloccato: 1, stelle: {} }; }
+  }
+
+  function salva(extra) {
+    var dati = leggiProgresso();
+    dati.sbloccato = progresso.sbloccato;
+    dati.stelle = progresso.stelle;
+    dati.vite = vite;
+    dati.prossimaProva = prossimaProva;
+    if (extra && extra.hintVisto) { dati.hintVisto = true; }
+    try { localStorage.setItem(SALVATAGGIO, JSON.stringify(dati)); } catch (e) { /* niente */ }
+  }
+
+  /* --------------------------------------------------------------- vite */
+
+  function aggiornaVite() {
+    var max = (CFG.vite && CFG.vite.massimo) || 5;
+    numeriVite.forEach(function (el) { el.textContent = String(vite); });
+    pulsantiVite.forEach(function (b) {
+      b.classList.toggle('is-vuoto', vite <= 0);
+      b.classList.toggle('is-pieno', vite > 0);
+      b.title = vite >= max
+        ? 'Hai tutte le vite'
+        : 'Banco di prova: ' + prossimaProva + (prossimaProva === 1 ? ' prova' : ' prove') + ' per una vita';
+    });
+  }
+
+  function apriBanco(dopo) {
+    if (!window.Prova) { return; }
+    busy = true;
+    setSelected(null);
+    window.Prova.apri(prossimaProva, {
+      onVinta: function () {
+        var max = (CFG.vite && CFG.vite.massimo) || 5;
+        if (vite < max) { vite++; }
+        var limite = (CFG.vite && CFG.vite.proveMax) || 5;
+        prossimaProva = prossimaProva >= limite ? 1 : prossimaProva + 1;
+        aggiornaVite();
+        salva();
+        return { vite: vite, prossimo: prossimaProva };
+      },
+      onChiusa: function () {
+        busy = false;
+        aggiornaVite();
+        if (dopo) { dopo(); }
+      }
+    });
+    aggiornaVite();
+  }
+
+  function usaVita() {
+    if (vite <= 0 || busy) { return; }
+    var q = (CFG.vite && CFG.vite.mossePerVita) || 5;
+    vite--;
+    mosse += q;
+    aggiornaVite();
+    salva();
+    overlay.hidden = true;
+    aggiornaHud();
+    S.beep(880, 0.12, 'triangle', 0.06);
+    toast('+' + q + ' mosse');
+    busy = false;
+  }
+
+  function apriBancoDaPannello() {
+    overlay.hidden = true;
+    apriBanco(function () {
+      if (mosse <= 0 && !obiettivoRaggiunto()) { sconfitta(); }
+    });
+  }
+
+  /* ----------------------------------------------------------- vignette */
+
+  function prossimaBattuta() {
+    var lista = CFG.battute || [];
+    if (!lista.length) { return null; }
+    if (!mazzoBattute.length) {
+      mazzoBattute = lista.slice();
+      for (var i = mazzoBattute.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = mazzoBattute[i];
+        mazzoBattute[i] = mazzoBattute[j];
+        mazzoBattute[j] = t;
+      }
+    }
+    return mazzoBattute.pop();
+  }
+
+  function mostraVignetta(poi) {
+    var testo = prossimaBattuta();
+    if (!testo) { poi(); return; }
+    tavole++;
+    vignettaNum.textContent = 'Vignetta ' + tavole;
+    vignettaTesto.textContent = testo;
+    overlay.hidden = true;
+    vignettaEl.hidden = false;
+    vignettaEl.classList.remove('is-on');
+    void vignettaEl.offsetWidth;
+    vignettaEl.classList.add('is-on');
+    btnVignetta.onclick = function () {
+      S.tasto();
+      vignettaEl.hidden = true;
+      btnVignetta.onclick = null;
+      poi();
+    };
+  }
+
+  /* --------------------------------------------------------------- mappa */
+
+  function stelleHtml(n) {
+    var out = '';
+    for (var i = 0; i < 3; i++) {
+      out += '<span class="' + (i < n ? '' : 'spenta') + '">★</span>';
+    }
+    return out;
+  }
+
+  function disegnaMappa() {
+    var numeri = L.livelliDellaPagina(tappa);
+    var sbloccato = progresso.sbloccato;
+
+    tappaNome.textContent = CAPITOLI[tappa % CAPITOLI.length] || ('Tappa ' + (tappa + 1));
+    if (numeri.length) {
+      tappaNum.textContent = numeri[0] + ' – ' + numeri[numeri.length - 1] +
+        ' di ' + L.TOTALE;
+    }
+
+    var ultimaTappa = L.pagina(sbloccato);
+    tappaPrev.disabled = tappa <= 0;
+    tappaNext.disabled = tappa >= ultimaTappa;
+
+    mappaNodi.textContent = '';
+    numeri.forEach(function (n, i) {
+      var fatto = n < sbloccato;
+      var corrente = n === sbloccato;
+      var chiuso = n > sbloccato;
+
+      var nodo = document.createElement('button');
+      nodo.type = 'button';
+      nodo.className = 'nodo ' + (chiuso ? 'nodo--chiuso' : (fatto ? 'nodo--fatto' : 'nodo--corrente'));
+      nodo.dataset.livello = String(n);
+      nodo.style.gridRow = String(i < 5 ? 1 : 2);
+      nodo.style.gridColumn = String(i < 5 ? i + 1 : 10 - i);
+
+      if (chiuso) {
+        nodo.disabled = true;
+        nodo.innerHTML = '<span class="nodo__lucchetto">🔒</span>';
+      } else {
+        nodo.innerHTML =
+          '<span class="nodo__num">' + n + '</span>' +
+          '<span class="nodo__stelle">' + stelleHtml(progresso.stelle[n] || 0) + '</span>';
+        nodo.title = 'Livello ' + n;
+        nodo.addEventListener('click', function () {
+          S.tasto();
+          iniziaLivello(n);
+        });
+      }
+
+      mappaNodi.appendChild(nodo);
+    });
+
+    if (sbloccato > L.TOTALE) {
+      btnGioca.textContent = 'Hai finito tutti i livelli!';
+      btnGioca.disabled = true;
+    } else {
+      btnGioca.textContent = '▶ Gioca il livello ' + sbloccato;
+      btnGioca.disabled = false;
+    }
+  }
+
+  function apriMappa() {
+    overlay.hidden = true;
+    tappa = L.pagina(progresso.sbloccato);
+    mostraSchermata('mappa');
+    disegnaMappa();
+  }
+
+  /* ---------------------------------------------------------------- input */
+
+  function cellDaEvento(ev) {
+    var rect = boardEl.getBoundingClientRect();
+    var c = Math.floor((ev.clientX - rect.left) / cellSize);
+    var r = Math.floor((ev.clientY - rect.top) / cellSize);
+    if (r < 0 || c < 0 || r >= ROWS || c >= COLS) { return null; }
+    return [r, c];
+  }
+
+  boardEl.addEventListener('pointerdown', function (ev) {
+    if (busy) { return; }
+    var p = cellDaEvento(ev);
+    if (!p) { return; }
+    ev.preventDefault();
+
+    if (selected) {
+      if (selected[0] === p[0] && selected[1] === p[1]) {
+        setSelected(null);
+        dragFrom = null;
+        return;
+      }
+      if (Math.abs(selected[0] - p[0]) + Math.abs(selected[1] - p[1]) === 1) {
+        var da = selected;
+        setSelected(null);
+        dragFrom = null;
+        tentaScambio(da[0], da[1], p[0], p[1]);
+        return;
+      }
+    }
+
+    setSelected(p);
+    dragFrom = p;
+  });
+
+  boardEl.addEventListener('pointerup', function (ev) {
+    if (!dragFrom || busy) { dragFrom = null; return; }
+    var p = cellDaEvento(ev);
+    var da = dragFrom;
+    dragFrom = null;
+    if (!p) { setSelected(null); return; }
+    if (p[0] === da[0] && p[1] === da[1]) { return; }
+    if (Math.abs(da[0] - p[0]) + Math.abs(da[1] - p[1]) === 1) {
+      setSelected(null);
+      tentaScambio(da[0], da[1], p[0], p[1]);
+    } else {
+      setSelected(null);
+    }
+  });
+
+  boardEl.addEventListener('pointercancel', function () {
+    dragFrom = null;
+    setSelected(null);
+  });
+
+  /* ------------------------------------------------------------- pulsanti */
+
+  btnAudio.addEventListener('click', function () {
+    S.acceso = !S.acceso;
+    btnAudio.classList.toggle('is-off', !S.acceso);
+    btnAudio.textContent = S.acceso ? '🔊 Suoni' : '🔇 Muto';
+    if (S.acceso) { S.beep(700, 0.1, 'sine', 0.05); }
+  });
+
+  btnRestart.addEventListener('click', function () {
+    if (busy || !livello) { return; }
+    iniziaLivello(livello.numero);
+  });
+
+  btnMappa.addEventListener('click', function () {
+    if (busy) { return; }
+    apriMappa();
+  });
+
+  btnGioca.addEventListener('click', function () {
+    if (progresso.sbloccato > L.TOTALE) { return; }
+    S.tasto();
+    iniziaLivello(progresso.sbloccato);
+  });
+
+  pulsantiVite.forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (busy) { return; }
+      var max = (CFG.vite && CFG.vite.massimo) || 5;
+      if (vite >= max) {
+        S.tasto();
+        toast('Hai già tutte le vite');
+        return;
+      }
+      apriBanco(function () {
+        if (schermata === 'gioco' && mosse <= 0 && !obiettivoRaggiunto()) { sconfitta(); }
+      });
+    });
+  });
+
+  tappaPrev.addEventListener('click', function () {
+    if (tappa > 0) { tappa--; S.tasto(); disegnaMappa(); }
+  });
+
+  tappaNext.addEventListener('click', function () {
+    if (tappa < L.pagina(progresso.sbloccato)) { tappa++; S.tasto(); disegnaMappa(); }
+  });
+
+  window.addEventListener('resize', layout);
+  window.addEventListener('orientationchange', function () { setTimeout(layout, 180); });
+
+  /* ------------------------------------------------------- hook di sviluppo
+   * Serve ai test automatici (test/drive.mjs) e a chi vuole curiosare dalla
+   * console del browser. È in sola lettura: non modifica la partita.
+   * ------------------------------------------------------------------- */
+
+  window.__dolcetti = {
+    board: function () {
+      return board.map(function (riga) {
+        return riga.map(function (t) {
+          return t ? { face: t.face, special: t.special } : null;
+        });
+      });
+    },
+    stato: function () {
+      var rect = boardEl.getBoundingClientRect();
+      return {
+        schermata: schermata,
+        livello: livello ? livello.numero : 0,
+        obiettivo: livello ? livello.obiettivo.tipo : null,
+        quantita: livello ? livello.obiettivo.quantita : 0,
+        faccia: livello ? livello.obiettivo.faccia : 0,
+        gelRimasti: gel ? E.contaGelatina(gel) : 0,
+        gelTotale: gelTotale,
+        raccolti: raccolti,
+        punteggio: punti,
+        mosse: mosse,
+        vite: vite,
+        prossimaProva: prossimaProva,
+        sbloccato: progresso.sbloccato,
+        cella: cellSize,
+        occupato: busy,
+        occupate: document.querySelectorAll('.tile').length,
+        overlay: !overlay.hidden,
+        x: rect.left,
+        y: rect.top,
+        w: rect.width,
+        h: rect.height
+      };
+    },
+    gel: function () {
+      return gel ? gel.map(function (r) { return r.slice(); }) : null;
+    },
+    livello: function (n) { return window.Livelli.genera(n); },
+    mappa: function () {
+      return {
+        tappa: tappa,
+        nodi: Array.prototype.map.call(mappaNodi.children, function (n) {
+          return {
+            livello: Number(n.dataset.livello),
+            classe: n.className,
+            disabilitato: n.disabled
+          };
+        })
+      };
+    },
+    vai: function (n) { iniziaLivello(n); return true; },
+    vignetta: function () {
+      return {
+        visibile: !!(vignettaEl && !vignettaEl.hidden),
+        testo: vignettaTesto ? vignettaTesto.textContent : '',
+        etichetta: vignettaNum ? vignettaNum.textContent : ''
+      };
+    }
+  };
+
+  /* ----------------------------------------------------------------- avvio */
+
+  function avvia() {
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      var link = document.createElement('link');
+      link.rel = 'manifest';
+      link.href = 'manifest.webmanifest';
+      document.head.appendChild(link);
+    }
+
+    mappaTitolo.textContent = CFG.titolo || 'Caramelle';
+    mappaSottotitolo.textContent = CFG.sottotitolo || '';
+    document.title = CFG.titolo || 'Caramelle';
+
+    var dati = leggiProgresso();
+    vite = typeof dati.vite === 'number' ? dati.vite : ((CFG.vite && CFG.vite.iniziali) || 0);
+    prossimaProva = dati.prossimaProva || 1;
+    progresso.sbloccato = Math.max(1, Math.min(L.TOTALE + 1, dati.sbloccato || 1));
+    progresso.stelle = dati.stelle || {};
+
+    aggiornaVite();
+    apriMappa();
+
+    if (!dati.hintVisto) {
+      setTimeout(function () {
+        toast('Tocca ♥ per una vita');
+        salva({ hintVisto: true });
+      }, 1400);
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', avvia);
+  } else {
+    avvia();
+  }
+})();

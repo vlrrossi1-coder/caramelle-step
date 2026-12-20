@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a0c2b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Caramelle">
+<title>Caramelle</title>
+<link rel="icon" href="icona.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icona.svg">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles-banco.css">
+</head>
+<body>
+
+<!-- ================================ MAPPA ================================ -->
+<div class="app" id="schermata-mappa">
+
+  <header class="testata">
+    <div class="testata__testo">
+      <span class="eyebrow" id="mappa-sottotitolo">1000 livellià</span>
+      <h1 class="testata__titolo" id="mappa-titolo">Caramelle</h1>
+    </div>
+    <button class="vite" data-vite type="button" id="vite-mappa"
+            title="Banco di prova: supera le prove e guadagna una vita"
+            aria-label="Apri il banco di prova">
+      <span class="vite__cuore" aria-hidden="true">♥</span>
+      <span class="vite__num" data-vite-num>0</span>
+    </button>
+  </header>
+
+  <div class="tappa">
+    <button class="tappa__freccia" id="tappa-prev" type="button" aria-label="Tappa precedente">‹</button>
+    <div class="tappa__info">
+      <strong id="tappa-nome">La fabbrica</strong>
+      <span id="tappa-num">Livelli 1 – 10</span>
+    </div>
+    <button class="tappa__freccia" id="tappa-next" type="button" aria-label="Tappa successiva">›</button>
+  </div>
+
+  <main class="mappa">
+    <div class="mappa__tela">
+      <svg class="mappa__via" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M10 25 H90 V75 H10" fill="none" vector-effect="non-scaling-stroke"></path>
+      </svg>
+      <div class="mappa__nodi" id="mappa-nodi"></div>
+    </div>
+  </main>
+
+  <footer class="bar-bottom">
+    <button class="btn btn--primario btn--largo" id="btn-gioca" type="button">Gioca</button>
+  </footer>
+
+</div>
+
+<!-- ================================ GIOCO ================================ -->
+<div class="app" id="schermata-gioco" hidden>
+
+  <header class="hud">
+    <div class="hud__row">
+      <div class="level">
+        <span class="eyebrow">Livello <span id="level-num">1</span></span>
+        <strong id="level-name" class="level__name">&nbsp;</strong>
+      </div>
+      <button class="vite" data-vite type="button" id="vite-gioco"
+              title="Banco di prova: supera le prove e guadagna una vita"
+              aria-label="Apri il banco di prova">
+        <span class="vite__cuore" aria-hidden="true">♥</span>
+        <span class="vite__num" data-vite-num>0</span>
+      </button>
+      <div class="moves" id="moves-box">
+        <span class="moves__num" id="moves">0</span>
+        <span class="moves__label">mosse</span>
+      </div>
+    </div>
+
+    <div class="hud__row hud__row--score">
+      <div class="goal">
+        <span class="eyebrow" id="goal-label">Punti</span>
+        <strong class="goal__num" id="goal-value">0</strong>
+      </div>
+      <div class="bar" id="bar">
+        <div class="bar__fill" id="progress-fill"></div>
+      </div>
+      <div class="hud__destra">
+        <span class="score-mini" id="score" hidden>0</span>
+        <div class="stars" id="stars">
+          <span class="star" data-star="1">★</span>
+          <span class="star" data-star="2">★</span>
+          <span class="star" data-star="3">★</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="stage">
+    <div class="board-glow" aria-hidden="true"></div>
+    <div id="board" class="board" aria-label="Tabellone dei dolcetti"></div>
+  </main>
+
+  <footer class="bar-bottom">
+    <button id="btn-mappa" class="chip" type="button">🗺 Mappa</button>
+    <button id="btn-audio" class="chip" type="button" aria-label="Attiva o disattiva i suoni">🔊 Suoni</button>
+    <button id="btn-restart" class="chip" type="button">↺ Ricomincia</button>
+  </footer>
+
+</div>
+
+<!-- ================================ OVERLAY ================================ -->
+<div class="overlay" id="overlay" hidden>
+  <div class="card" id="overlay-card">
+    <div class="card__stars" id="card-stars"></div>
+    <h2 class="card__title" id="card-title">Livello completato</h2>
+    <p class="card__msg" id="card-msg"></p>
+    <p class="card__score" id="card-score"></p>
+    <div class="card__actions">
+      <button id="btn-primary" class="btn btn--primary" type="button">Continua</button>
+      <button id="btn-secondary" class="btn" type="button">Mappa</button>
+      <button id="btn-terzo" class="card__link" type="button">Torna alla mappa</button>
+    </div>
+  </div>
+</div>
+
+<div class="vignetta" id="vignetta" hidden>
+  <div class="vignetta__tavola">
+    <span class="vignetta__etichetta" id="vignetta-num">Vignetta</span>
+    <div class="vignetta__scena">
+      <div class="vignetta__fumetto"><p id="vignetta-testo"></p></div>
+      <svg class="vignetta__pers" viewBox="0 0 140 140" aria-hidden="true">
+        <path d="M112 62 q20 -12 22 6" fill="none" stroke="#2a1220" stroke-width="5" stroke-linecap="round"></path>
+        <circle cx="70" cy="78" r="44" fill="#ff4d6d" stroke="#2a1220" stroke-width="6"></circle>
+        <ellipse cx="56" cy="63" rx="9" ry="6" fill="#ffffff" opacity="0.5"></ellipse>
+        <circle cx="57" cy="74" r="5.5" fill="#2a1220"></circle>
+        <circle cx="83" cy="74" r="5.5" fill="#2a1220"></circle>
+        <path d="M55 92 q15 13 30 0" fill="none" stroke="#2a1220" stroke-width="5" stroke-linecap="round"></path>
+      </svg>
+    </div>
+    <button class="btn btn--primary btn--largo" id="btn-vignetta" type="button">Avanti</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="config.js"></script>
+<script src="suono.js"></script>
+<script src="engine.js"></script>
+<script src="livelli.js"></script>
+<script src="prova.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
