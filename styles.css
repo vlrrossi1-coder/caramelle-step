@@ -626,6 +626,23 @@ body {
   touch-action: none;
 }
 
+.board::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image:
+    repeating-conic-gradient(
+      from 0deg,
+      rgba(255, 255, 255, 0.075) 0deg 90deg,
+      transparent 90deg 180deg
+    );
+  background-size: calc(var(--cell) * 2) calc(var(--cell) * 2);
+  background-position: 0 0;
+  opacity: 0.9;
+}
+
 .board.is-shaking { animation: shake 320ms ease; }
 
 @keyframes shake {
@@ -780,13 +797,13 @@ body {
 }
 
 .tile.is-clearing .tile__inner {
-  animation: scoppio 200ms cubic-bezier(0.3, 0.85, 0.25, 1) forwards;
+  animation: scoppio 180ms cubic-bezier(0.2, 0.8, 0.25, 1) forwards;
 }
 
 @keyframes scoppio {
-  0%   { transform: scale(1); opacity: 1; filter: brightness(1); }
-  28%  { transform: scale(1.16); opacity: 1; filter: brightness(1.9); }
-  100% { transform: scale(0.08) rotate(15deg); opacity: 0; filter: brightness(2.7); }
+  0%   { transform: scale(1); opacity: 1; filter: brightness(1) saturate(1); }
+  30%  { transform: scale(1.2); opacity: 1; filter: brightness(2.2) saturate(1.5); }
+  100% { transform: scale(0.12) rotate(18deg); opacity: 0; filter: brightness(3) saturate(1.8); }
 }
 
 /* polvere di zucchero: quattro granelli che se ne vanno per i fatti loro */
