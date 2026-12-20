@@ -517,7 +517,7 @@
               }
             }
           },
-      secondario: ultimo ? null : { testo: '🗺 Mappa', azione: apriMappa }
+      secondario: ultimo ? null : { testo: 'Mappa', azione: apriMappa }
     });
   }
 
@@ -696,7 +696,11 @@
 
       if (chiuso) {
         nodo.disabled = true;
-        nodo.innerHTML = '<span class="nodo__lucchetto">🔒</span>';
+        nodo.innerHTML = '<svg class="nodo__lucchetto" viewBox="0 0 24 24" aria-hidden="true">' +
+          '<path d="M7.5 10V7.4a4.5 4.5 0 0 1 9 0V10" fill="none" stroke="currentColor" ' +
+          'stroke-width="2" stroke-linecap="round"/>' +
+          '<rect x="4.8" y="10" width="14.4" height="9.6" rx="3.2" fill="none" ' +
+          'stroke="currentColor" stroke-width="2"/></svg>';
       } else {
         nodo.innerHTML =
           '<span class="nodo__num">' + n + '</span>' +

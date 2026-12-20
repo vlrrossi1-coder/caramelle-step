@@ -52,8 +52,9 @@ due strade: spendere una vita per avere altre 5 mosse, oppure tornare alla
 mappa.
 
 **Come si guadagnano le vite.** In alto c'è sempre un cuore con il numero di
-vite. Toccandolo si apre il *Banco di Prova*: domande di ingegneria elettronica
-con quattro risposte.
+vite. Toccandolo si apre il *Banco di Prova*: 60 domande di ingegneria
+elettronica con quattro risposte, e dopo ogni risposta la spiegazione del perché
+quella è giusta (la legge di Ohm, il partitore, il ponte a quattro diodi).
 
 - Si parte con **1 prova**. Superarla regala una vita.
 - La volta dopo le prove sono **2** di fila, poi 3, 4 e 5.
@@ -66,7 +67,7 @@ capo. Le vite massime sono 5, quindi al massimo non si può accumulare oltre.
 
 Ogni **3 livelli vinti** (3, 6, 9, 12…) salta fuori una vignetta a fumetto con
 una battuta senza senso. Una tavola, un personaggio, una battuta, un pulsante
-per continuare. Ce ne sono 16 e poi ricominciano, come le tappe.
+per continuare. Ce ne sono 50 e poi ricominciano, come le tappe.
 
 Servono a spezzare il ritmo: si vince, ci si ferma un secondo, si sorride, si
 riparte.
@@ -78,8 +79,8 @@ riparte.
 | Titolo e sottotitolo | `titolo`, `sottotitolo` |
 | Colori, simboli e nomi delle caramelle | `caramelle` |
 | Nomi delle tappe della mappa | `capitoli` |
-| Le 16 battute delle vignette | `battute` |
-| Le domande del banco di prova | `prove` |
+| Le 50 battute delle vignette | `battute` |
+| Le 60 domande del banco di prova, con la spiegazione | `domande` |
 | Vite: quante, quante mosse, quante prove | `vite` |
 | Frasi di complimenti e di incoraggiamento | `complimenti`, `ritentare` |
 
@@ -113,6 +114,21 @@ dopo l'ultimo si ricomincia.
 `giusta` è l'indice (da 0) della risposta corretta. Le domande vengono pescate a
 caso e non si ripetono dentro la stessa serie di prove.
 
+## L'aspetto
+
+Il gioco è pensato per il telefono: si apre a schermo pieno, si gioca col dito.
+
+- **Caratteri.** Fredoka per i numeri, i titoli e i simboli delle caramelle;
+  Nunito per i testi. Sono incorporati nel CSS (base64) invece di essere
+  scaricati da un server: così il gioco si apre identico anche senza internet e
+  non cambia faccia da un telefono all'altro. I file sorgente sono in
+  `assets/fonts/`.
+- **Le caramelle** sono gelatine tonde con riflesso in alto a sinistra, ombra
+  interna in basso e simbolo in rilievo: il colore serve a chi lo vede, il
+  simbolo (♥ ● ★ ▲ ◆ ✚) a chi confonde i colori.
+- **La mappa** è una serpentina di zucchero: si percorre la fila in alto da
+  sinistra a destra, si scende e si torna indietro.
+
 ## I file
 
 | File | A cosa serve |
@@ -124,7 +140,8 @@ caso e non si ripetono dentro la stessa serie di prove.
 | `game.js` | mappa, partita, obiettivi, vite, vignetta, animazioni |
 | `prova.js` | il Banco di Prova: le schermate del quiz |
 | `suono.js` | i bip generati al volo |
-| `styles.css` | la veste grafica |
+| `styles.css` | la veste grafica, con i caratteri incorporati |
+| `assets/fonts/` | i caratteri sorgente (Fredoka, Nunito) |
 | `styles-banco.css` | la veste del Banco di Prova |
 | `test/` | i test automatici |
 
@@ -135,6 +152,7 @@ node test/engine.test.js   # 24 test sul motore del match-3
 node test/livelli.test.js  # 18 test sui 1000 livelli generati
 node test/drive.mjs        # 55 test veri in Chrome: clic, mappa, obiettivi,
                            # banco di prova e vignette
+node test/shots.mjs        # scatta 5 schermate del gioco per guardarlo
 node test/calibra.js       # simula centinaia di partite e misura la difficoltà
 ```
 
