@@ -33,7 +33,7 @@ stelle. Il pulsante in basso porta sempre al primo livello da giocare.
 | Obiettivo | Cosa chiede |
 |---|---|
 | Punti | arrivare al punteggio indicato |
-| Gelatina | pulire tutte le celle col bordo ciano-mint |
+| Gelatina | pulire tutte le celle con la lastra ciano |
 | Raccogli | far sparire N caramelle di un certo tipo (es. 14 Fragola) |
 
 Il livello **finisce appena l'obiettivo è raggiunto**: le mosse che avanzano si
@@ -149,6 +149,8 @@ Il gioco è pensato per il telefono: si apre a schermo pieno, si gioca col dito.
 - **Le caramelle** sono gelatine tonde con riflesso in alto a sinistra, ombra
   interna in basso e simbolo in rilievo: il colore serve a chi lo vede, il
   simbolo (♥ ● ★ ▲ ◆ ✚) a chi confonde i colori.
+- **La gelatina** è una lastra ciano sotto la caramella: azzurra e non verde,
+  così non si confonde con le caramelle menta.
 - **La mappa** è una serpentina di zucchero: si percorre la fila in alto da
   sinistra a destra, si scende e si torna indietro.
 - **Il movimento** ha un suo ritmo: la caramella si gonfia di luce e scoppia

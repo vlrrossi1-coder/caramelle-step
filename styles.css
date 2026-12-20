@@ -353,13 +353,41 @@ body {
   gap: 12px;
 }
 
-.level { min-width: 0; flex: 1 1 auto; }
+.level {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+/* il numero del livello è un dato, non un'etichetta: sta in una targhetta */
+.level__tag {
+  flex: 0 0 auto;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 9px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #2a0d1e;
+  background: linear-gradient(160deg, #ffe1a0, #ffb347);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    inset 0 -2px 4px rgba(140, 70, 10, 0.3),
+    0 4px 10px -4px rgba(0, 0, 0, 0.75);
+}
 
 .level__name {
   display: block;
-  font-size: 17px;
-  font-weight: 800;
-  letter-spacing: -0.015em;
+  font-family: var(--display);
+  font-size: 16.5px;
+  font-weight: 500;
+  letter-spacing: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -555,7 +583,7 @@ body {
 .star {
   font-size: 18px;
   line-height: 1;
-  color: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.26);
   transition: color 220ms ease, transform 220ms ease, text-shadow 220ms ease;
 }
 
@@ -657,13 +685,21 @@ body {
 
 /* cella con gelatina da pulire: anello ciano-mint, diverso da tutti i colori
    delle facce (compreso il verde) e ben visibile anche da lontano */
+.tile.is-gel {
+  background: linear-gradient(160deg, rgba(53, 210, 255, 0.18), rgba(20, 110, 165, 0.3));
+  border-radius: 18px;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(53, 210, 255, 0.45),
+    inset 0 0 12px rgba(53, 210, 255, 0.26);
+}
+
 .tile.is-gel .tile__inner {
   box-shadow:
-    inset 0 0 0 3px #2ff5cf,
-    inset 0 0 16px 1px rgba(47, 245, 207, 0.5),
-    inset 0 -3px 6px rgba(0, 0, 0, 0.3),
-    0 0 0 1.5px rgba(47, 245, 207, 0.65),
-    0 0 14px 1px rgba(47, 245, 207, 0.55);
+    inset 0 0 0 2.5px #35d2ff,
+    inset 0 0 14px 1px rgba(53, 210, 255, 0.45),
+    inset 0 -4px 9px rgba(0, 0, 0, 0.34),
+    inset 0 3px 0 rgba(255, 255, 255, 0.42),
+    0 6px 13px -4px rgba(0, 0, 0, 0.62);
 }
 
 .tile.is-gel .tile__inner::after {
@@ -671,7 +707,7 @@ body {
   position: absolute;
   inset: 0;
   border-radius: 42%;
-  background: linear-gradient(160deg, rgba(47, 245, 207, 0.16), rgba(15, 140, 130, 0.2));
+  background: linear-gradient(160deg, rgba(53, 210, 255, 0.16), rgba(15, 140, 130, 0.2));
   pointer-events: none;
 }
 
