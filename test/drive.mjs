@@ -570,6 +570,19 @@ async function main() {
   const sf = await evalIn('window.__dolcetti.sfida()');
   check('la sfida del giorno ha un livello', sf.livello >= 1 && sf.livello <= 1000, sf.livello);
   check('la sfida ha una serie', typeof sf.serie === 'number', sf.serie);
+  check('si può cambiare lingua', (await evalIn('window.__dolcetti.lingua()')) === 'it');
+  await evalIn('window.__dolcetti.cambiaLingua()');
+  await attesa(300);
+  check('in inglese la pagina lo dice',
+    (await evalIn('document.documentElement.lang')) === 'en');
+  check('in inglese le scritte cambiano',
+    (await evalIn('document.querySelector("#btn-sfida .sfida__etichetta").textContent')) === "Today's challenge",
+    await evalIn('document.querySelector("#btn-sfida .sfida__etichetta").textContent'));
+  await evalIn('window.__dolcetti.cambiaLingua()');
+  await attesa(300);
+  check('tornando in italiano le scritte tornano',
+    (await evalIn('document.querySelector("#btn-sfida .sfida__etichetta").textContent')) === 'Sfida di oggi');
+
   check('la riga della sfida è in mappa',
     (await evalIn('document.querySelectorAll("#btn-sfida").length')) === 1);
   await evalIn("document.getElementById('btn-sfida').click()");

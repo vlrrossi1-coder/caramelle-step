@@ -52,6 +52,71 @@ window.Suono = (function () {
       setTimeout(function () { api.beep(1110, 0.16, 'triangle', 0.055); }, 95);
     },
 
+    /** Un tappeto sonoro leggerissimo: due voci ferme e un filtro basso.
+     *  Sta solo sulla mappa, si spegne entrando in partita e col muto. */
+    ambient: function (acceso) {
+      if (!api.acceso) { acceso = false; }
+      if (!acceso) {
+        if (api._amb) {
+          try {
+            api._amb.gain.gain.cancelScheduledValues(ctx.currentTime);
+            api._amb.gain.gain.linearRampToValueAtTime(0.0001, ctx.currentTime + 0.6);
+            setTimeout(function () {
+              try { api._amb.uno.stop(); api._amb.due.stop(); } catch (e) {}
+              api._amb = null;
+            }, 700);
+          } catch (e) { api._amb = null; }
+        }
+        return;
+      }
+      if (api._amb) { return; }
+      try {
+        if (!ctx) {
+          var Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) { return; }
+          ctx = new Ctx();
+        }
+        if (ctx.state === 'suspended') { ctx.resume(); }
+
+        var gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.016, ctx.currentTime + 2.2);
+
+        var filtro = ctx.createBiquadFilter();
+        filtro.type = 'lowpass';
+        filtro.frequency.value = 700;
+        filtro.Q.value = 0.6;
+
+        var uno = ctx.createOscillator();
+        uno.type = 'sine';
+        uno.frequency.value = 110;
+        var due = ctx.createOscillator();
+        due.type = 'triangle';
+        due.frequency.value = 164.8;
+        var tre = ctx.createGain();
+        tre.gain.value = 0.4;
+
+        uno.connect(gain);
+        due.connect(tre);
+        tre.connect(gain);
+        gain.connect(filtro);
+        filtro.connect(ctx.destination);
+
+        // un respiro lento, per non farlo sembrare un fischio
+        var lfo = ctx.createOscillator();
+        lfo.frequency.value = 0.06;
+        var lfoGain = ctx.createGain();
+        lfoGain.gain.value = 90;
+        lfo.connect(lfoGain);
+        lfoGain.connect(filtro.frequency);
+
+        uno.start();
+        due.start();
+        lfo.start();
+        api._amb = { uno: uno, due: due, gain: gain, filtro: filtro };
+      } catch (e) { /* niente audio: pazienza */ }
+    },
+
     /** Prendere una caramella: un colpetto secco. */
     presa: function () { api.beep(520, 0.045, 'sine', 0.05); },
 

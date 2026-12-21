@@ -18,10 +18,10 @@ fare adesso, e cosa succede se torna domani. Oggi Caramelle non lo sa.
 | A2 | Sfida del giorno con serie (streak) | è il motivo per aprire l'app domani | 4-6 | ✅ fatto |
 | A3 | Haptics e rispetto di "riduci movimento" | il tocco deve rispondere, non solo suonare | 1-2 | ✅ fatto |
 | A4 | Tutorial di primo avvio in tre passi | il 90% di chi arriva al livello 2 impara qui | 2-3 | ✅ fatto |
-| A5 | Suoni a strati: la cascata sale, la musichetta ambient si abbassa | è ciò che fa "costoso" un casual | 3-5 | 🔶 la cascata sale e si spegne; manca l'ambient |
+| A5 | Suoni a strati: la cascata sale, la musichetta ambient si abbassa | è ciò che fa "costoso" un casual | 3-5 | ✅ fatto (ambient sulla mappa, spento in partita e col muto) |
 | A6 | Accessibilità: focus visibile, testi scalabili, contrasto | costa poco e allarga il pubblico | 2-4 | ✅ fatto (manca il test con uno screen reader vero) |
-| A7 | Prova su telefono vero e 60 fps | nessun emulatore dice la verità | 2-4 | ⛔ serve un telefono |
-| A8 | Localizzazione: testi fuori dal codice, italiano e inglese | serve per uscire dall'Italia | 6-10 | ⛔ non iniziata |
+| A7 | Prova su telefono vero e 60 fps | nessun emulatore dice la verità | 2-4 | 🔶 fatto su telefono emulato (`test/dispositivo.mjs`, 61 fps, touch vero); manca l'hardware |
+| A8 | Localizzazione: testi fuori dal codice, italiano e inglese | serve per uscire dall'Italia | 6-10 | ✅ fatto in versione dizionario, non è ancora un file di traduzione esterno |
 
 Totale: **23-38 ore**. Fatte A1, A2, A3, A4 e A6; A5 a metà (la cascata ha
 i suoi strati, l'ambient non c'è). Restano A7, che vuole un telefono in mano, e

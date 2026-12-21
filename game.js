@@ -71,6 +71,8 @@
   var statMedaglie = document.getElementById('stat-medaglie');
   var datiRighe = document.getElementById('dati-righe');
   var btnSfida = document.getElementById('btn-sfida');
+  var btnLingua = document.getElementById('btn-lingua');
+  var LINGUA = window.Lingua || null;
   var sfidaSerieEl = document.getElementById('sfida-serie');
   var tutorialEl = document.getElementById('tutorial');
   var tutorialOk = document.getElementById('tutorial-ok');
@@ -278,20 +280,20 @@
     mosseBox.classList.toggle('is-low', mosse <= 5);
 
     if (o.tipo === 'punti') {
-      etichetta = 'Punti';
+      etichetta = T('Punti');
       valore = punti.toLocaleString('it-IT') + ' / ' +
         o.quantita.toLocaleString('it-IT');
       quota = o.quantita ? punti / o.quantita : 0;
       scoreMini.hidden = true;
     } else if (o.tipo === 'gelatina') {
       var puliti = gelTotale - E.contaGelatina(gel);
-      etichetta = 'Gelatina';
+      etichetta = T('Gelatina');
       valore = puliti + '/' + gelTotale;
       quota = gelTotale ? puliti / gelTotale : 1;
       scoreMini.hidden = false;
     } else {
       var p = PEZZI[o.faccia];
-      etichetta = 'Raccogli';
+      etichetta = T('Raccogli');
       valore = '<span class="goal__simbolo" style="color:' + p.color + '">' +
         p.simbolo + '</span> ' + raccolti + '/' + o.quantita;
       quota = o.quantita ? raccolti / o.quantita : 0;
@@ -344,6 +346,7 @@
     _ultimoObiettivo = '';
 
     DATI.registra('partita', { livello: n });
+    if (S.ambient) { S.ambient(false); }
     mostraSchermata('gioco');
     mostraTutorial();
     layout();
@@ -585,6 +588,15 @@
 
   /* ------------------------------------------------------------- sfida e serie */
 
+  function T(testo) {
+    return (LINGUA && LINGUA.traduci(testo)) || testo;
+  }
+
+  function applicaLingua() {
+    if (LINGUA) { LINGUA.applica(); }
+    if (btnLingua) { btnLingua.textContent = LINGUA && LINGUA.attuale() === 'en' ? 'IT' : 'EN'; }
+  }
+
   function giornoChiave() {
     var d = new Date();
     return d.getFullYear() + '-' +
@@ -633,8 +645,9 @@
   function aggiornaSfida() {
     if (!btnSfida) { return; }
     var st = progresso.serie || {};
-    sfidaSerieEl.textContent = 'serie ' + (st.ultimo === giornoChiave() ? (st.giorni || 0) : 0) +
-      ' · livello ' + livelloDellaSfida();
+    sfidaSerieEl.textContent = T('serie') + ' ' +
+      (st.ultimo === giornoChiave() ? (st.giorni || 0) : 0) +
+      ' · ' + T('livello') + ' ' + livelloDellaSfida();
   }
 
   function vibra(quanto) {
@@ -648,6 +661,7 @@
   function mostraTutorial() {
     if (!tutorialEl || progresso.visto) { return; }
     tutorialEl.hidden = false;
+    applicaLingua();
   }
 
   function chiudiTutorial() {
@@ -1022,6 +1036,7 @@
     var tinta = tintaDi(tappa);
     document.documentElement.style.setProperty('--tinta-capitolo', tinta);
     disegnaCapitoli();
+    applicaLingua();
     if (numeri.length) {
       tappaNum.textContent = numeri[0] + ' – ' + numeri[numeri.length - 1] +
         ' di ' + L.TOTALE;
@@ -1075,6 +1090,7 @@
   }
 
   function apriMappa() {
+    if (S.ambient) { S.ambient(true); }
     overlay.hidden = true;
     tappa = L.pagina(progresso.sbloccato);
     mostraSchermata('mappa');
@@ -1333,6 +1349,8 @@
       };
     },
     tutorial: function () { return !!(tutorialEl && !tutorialEl.hidden); },
+    lingua: function () { return LINGUA ? LINGUA.attuale() : 'it'; },
+    cambiaLingua: function () { return LINGUA ? LINGUA.cambia() : 'it'; },
     eventi: function () { return DATI.elenco().length; },
     stato: function () {
       var rect = boardEl.getBoundingClientRect();
@@ -1432,6 +1450,20 @@
     }
 
     if (tutorialOk) { tutorialOk.addEventListener('click', chiudiTutorial); }
+
+    if (btnLingua) {
+      btnLingua.addEventListener('click', function () {
+        if (!LINGUA) { return; }
+        S.tasto();
+        LINGUA.cambia();
+        aggiornaSfida();
+        aggiornaHud();
+        if (statsPannello && !statsPannello.hidden) { disegnaStatistiche(); }
+        applicaLingua();
+      });
+    }
+
+    applicaLingua();
 
     if (btnDati) {
       btnDati.addEventListener('click', function () {

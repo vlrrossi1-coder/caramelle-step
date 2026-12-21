@@ -3,7 +3,7 @@
  * subito; se la rete non c'è, pesca dalla copia salvata.
  */
 
-const CACHE = 'caramelle-v1';
+const CACHE = 'caramelle-v2';
 
 const FILE = [
   './',

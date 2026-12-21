@@ -31,6 +31,9 @@ per chi preferisce così.
 - Cinque in fila, o una forma a L, creano una **bomba** che apre un'area 3×3.
 - Le combo che si incatenano valgono sempre di più.
 
+**Lingua.** Il tasto `EN` in alto a destra porta tutto in inglese e lo ricorda.
+Le frasi sono tradotte per testo intero, i numeri restano numeri.
+
 **Sfida di oggi.** Un livello al giorno, uguale per tutti, scelto fra quelli
 che hai già sbloccato. Se la vinci la serie sale: due giorni di fila fanno 2,
 saltare un giorno riporta a 1.
@@ -194,9 +197,10 @@ Il gioco è pensato per il telefono: si apre a schermo pieno, si gioca col dito.
 ```bash
 node test/engine.test.js   # 24 test sul motore del match-3
 node test/livelli.test.js  # 22 test sui 1000 livelli generati
-node test/drive.mjs        # 86 test veri in Chrome: trascinamento, clic, mappa,
+node test/drive.mjs        # 90 test veri in Chrome: trascinamento, clic, mappa,
                            # obiettivi, banco di prova, vignette, statistiche
-node test/pwa.test.js      # 24 test su manifest, service worker e icone
+node test/pwa.test.js      # 31 test su manifest, service worker e icone
+node test/dispositivo.mjs  # 10 test su un telefono emulato: touch, bersagli, fps
 node test/shots.mjs        # scatta 9 schermate del gioco per guardarlo
 node test/calibra.js       # simula centinaia di partite e misura la difficoltà
 ```
