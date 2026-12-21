@@ -563,6 +563,13 @@ async function main() {
 
   await evalIn('window.Livelli.genera = window.__forseOrig; true');
 
+  console.log('\n== boss ==');
+  await evalIn('window.__dolcetti.vai(10)');
+  await attesa(600);
+  check('il livello dieci e un boss',
+    (await evalIn('document.getElementById("level-name").textContent')).indexOf('Boss') >= 0,
+    await evalIn('document.getElementById("level-name").textContent'));
+
   console.log('\n== suggerimento ==');
   await evalIn('window.__dolcetti.riavvia()');
   await attesa(400);

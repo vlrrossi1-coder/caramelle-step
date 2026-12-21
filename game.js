@@ -275,8 +275,8 @@
     var valore = '0';
 
     livelloNumEl.textContent = String(livello.numero);
-    livelloNomeEl.textContent = CAPITOLI[livello.capitolo % CAPITOLI.length] ||
-      ('Tappa ' + (livello.capitolo + 1));
+    livelloNomeEl.textContent = (livello.boss ? 'Boss · ' : '') +
+      (CAPITOLI[livello.capitolo % CAPITOLI.length] || ('Tappa ' + (livello.capitolo + 1)));
 
     mosseEl.textContent = String(Math.max(0, mosse));
     mosseBox.classList.toggle('is-low', mosse <= 5);
@@ -334,7 +334,7 @@
     n = Math.max(1, Math.min(L.TOTALE, Math.round(n)));
     livello = L.genera(n);
     punti = 0;
-    mosse = livello.mosse;
+    mosse = livello.mosse + ((opzioni && opzioni.bonusMosse) || 0);
     raccolti = 0;
     gel = livello.gelatina ? E.creaGelatina(livello.gelatina, ROWS, COLS) : null;
     gelTotale = livello.gelatina ? livello.gelatina.length : 0;
@@ -711,6 +711,8 @@
 
     stats.partite++;
     stats.vinte++;
+    progresso.sconfitte = 0;
+    progresso.aiutoUsato = false;
     DATI.registra('fine', { vinto: true, livello: n, punti: punti, mosse: mosse });
     if (inSfida) {
       var serie = segnaSfida();
@@ -745,12 +747,23 @@
               }
             }
           },
+      terzo: (progresso.sconfitte || 0) >= 2 && !progresso.aiutoUsato
+        ? {
+            testo: 'Riprova con +3 mosse',
+            azione: function () {
+              progresso.aiutoUsato = true;
+              salva();
+              iniziaLivello(livello ? livello.numero : 1, { bonusMosse: 3 });
+            }
+          }
+        : null,
       secondario: ultimo ? null : { testo: 'Mappa', azione: apriMappa }
     });
   }
 
   function sconfitta() {
     stats.partite++;
+    progresso.sconfitte = (progresso.sconfitte || 0) + 1;
     DATI.registra('fine', {
       vinto: false,
       livello: livello ? livello.numero : 0,
@@ -895,6 +908,8 @@
     dati.stats = stats;
     dati.medaglie = medagliePrese;
     dati.serie = progresso.serie || null;
+    dati.sconfitte = progresso.sconfitte || 0;
+    dati.aiutoUsato = !!progresso.aiutoUsato;
     dati.visto = !!progresso.visto;
     if (extra && extra.hintVisto) { dati.hintVisto = true; }
     try { localStorage.setItem(SALVATAGGIO, JSON.stringify(dati)); } catch (e) { /* niente */ }
@@ -1378,6 +1393,9 @@
         oggi: giornoChiave()
       };
     },
+    aiuto: function () {
+      return { sconfitte: progresso.sconfitte || 0, usato: !!progresso.aiutoUsato };
+    },
     tutorial: function () { return !!(tutorialEl && !tutorialEl.hidden); },
     lingua: function () { return LINGUA ? LINGUA.attuale() : 'it'; },
     cambiaLingua: function () { return LINGUA ? LINGUA.cambia() : 'it'; },
@@ -1467,6 +1485,8 @@
     stats.stelle = contaStelle();
     medagliePrese = dati.medaglie || {};
     progresso.serie = dati.serie || null;
+    progresso.sconfitte = dati.sconfitte || 0;
+    progresso.aiutoUsato = !!dati.aiutoUsato;
     progresso.visto = !!dati.visto;
 
     if (btnStat) { btnStat.addEventListener('click', apriStatistiche); }

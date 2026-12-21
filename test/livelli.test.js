@@ -75,6 +75,13 @@ check('le stelle salgono una per volta',
   primo.stelle[0] < primo.stelle[1] && primo.stelle[1] < primo.stelle[2]);
 check('i primi livelli chiedono meno del decimo',
   L.genera(1).obiettivo.quantita < L.genera(10).obiettivo.quantita);
+check('ogni dieci livelli c e un boss', L.genera(10).boss === true && L.genera(11).boss === false);
+check('il boss chiede piu del livello prima',
+  L.genera(20).obiettivo.quantita > L.genera(19).obiettivo.quantita ||
+  L.genera(20).obiettivo.tipo === 'gelatina');
+check('il boss resta entro le trenta mosse',
+  L.genera(20).mosse <= 30 && L.genera(10).mosse <= 30);
+
 check('la taratura è esposta per poterla misurare',
   !!L.TARATURA && typeof L.TARATURA.obiettivoPunti === 'number');
 check('l\'ultimo chiede più punti del primo', ultimo.stelle[2] > primo.stelle[2],

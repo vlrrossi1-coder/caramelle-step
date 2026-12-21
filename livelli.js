@@ -131,6 +131,17 @@
       obiettivo.faccia = Math.floor(rnd() * facce);
     }
 
+    /* ogni dieci livelli c'è un boss: chiede di più e dà tre mosse in più */
+    var boss = n % 10 === 0;
+    if (boss) {
+      mosse = Math.min(30, mosse + 3);
+      if (tipo === 'punti') {
+        obiettivo.quantita = arrotonda50(obiettivo.quantita * 1.3);
+      } else if (tipo === 'raccogli') {
+        obiettivo.quantita = Math.min(25, obiettivo.quantita + 2);
+      }
+    }
+
     /* Le stelle si misurano da quello che chiede il livello: la prima è
      * l'obiettivo, la seconda un margine, la terza una partita davvero buona.
      * Per gelatina e raccolta l'obiettivo non è in punti, quindi si parte dal
@@ -150,6 +161,7 @@
       facce: facce,
       mosse: mosse,
       obiettivo: obiettivo,
+      boss: boss,
       gelatina: gelatina,
       stelle: stelle
     };
