@@ -218,6 +218,18 @@ function mulberry(a) {
   };
 }
 
+console.log('\n== suggerimento ==');
+
+const bHint = E.createBoard(9, 9, 5, Math.random);
+const mHint = E.findMove(bHint);
+check('il motore trova una mossa da suggerire',
+  Array.isArray(mHint) && mHint.length === 2, JSON.stringify(mHint));
+check('la mossa suggerita è adiacente',
+  Math.abs(mHint[0][0] - mHint[1][0]) + Math.abs(mHint[0][1] - mHint[1][1]) === 1);
+check('la mossa suggerita vale davvero',
+  E.trySwap(bHint, mHint[0][0], mHint[0][1], mHint[1][0], mHint[1][1]) === true);
+
+
 console.log('\n----------------------------------------');
 console.log(pass + ' passati, ' + fail + ' falliti');
 process.exit(fail === 0 ? 0 : 1);

@@ -31,6 +31,9 @@ per chi preferisce così.
 - Cinque in fila, o una forma a L, creano una **bomba** che apre un'area 3×3.
 - Le combo che si incatenano valgono sempre di più.
 
+**Suggerimento.** Se resti fermo sei secondi, due caramelle si illuminano: è
+una mossa che vale, non un consiglio generico.
+
 **Lingua.** Il tasto `EN` in alto a destra porta tutto in inglese e lo ricorda.
 Le frasi sono tradotte per testo intero, i numeri restano numeri.
 
@@ -195,9 +198,9 @@ Il gioco è pensato per il telefono: si apre a schermo pieno, si gioca col dito.
 ## Controllare che sia tutto a posto
 
 ```bash
-node test/engine.test.js   # 24 test sul motore del match-3
+node test/engine.test.js   # 27 test sul motore del match-3
 node test/livelli.test.js  # 22 test sui 1000 livelli generati
-node test/drive.mjs        # 90 test veri in Chrome: trascinamento, clic, mappa,
+node test/drive.mjs        # 92 test veri in Chrome: trascinamento, clic, mappa,
                            # obiettivi, banco di prova, vignette, statistiche
 node test/pwa.test.js      # 31 test su manifest, service worker e icone
 node test/dispositivo.mjs  # 10 test su un telefono emulato: touch, bersagli, fps

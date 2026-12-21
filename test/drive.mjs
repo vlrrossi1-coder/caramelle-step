@@ -563,6 +563,16 @@ async function main() {
 
   await evalIn('window.Livelli.genera = window.__forseOrig; true');
 
+  console.log('\n== suggerimento ==');
+  await evalIn('window.__dolcetti.riavvia()');
+  await attesa(400);
+  const hintPrima = await evalIn('document.querySelectorAll(".tile.is-hint").length');
+  check('appena entrato non ci sono suggerimenti', hintPrima === 0, hintPrima);
+  await attesa(6800);
+  check('dopo sei secondi fermi arriva il suggerimento',
+    (await evalIn('document.querySelectorAll(".tile.is-hint").length')) >= 1,
+    await evalIn('document.querySelectorAll(".tile.is-hint").length'));
+
   console.log('\n== sfida del giorno e numeri ==');
   await evalIn('window.__dolcetti.riavvia()');
   await attesa(400);

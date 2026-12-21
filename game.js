@@ -92,6 +92,8 @@
   var punti = 0;
   var mosse = 0;
   var inSfida = false;
+  var attesaMossa = null;
+  var suggerite = [];
 
   var cellSize = 56;
   var busy = false;
@@ -349,6 +351,7 @@
     if (S.ambient) { S.ambient(false); }
     mostraSchermata('gioco');
     mostraTutorial();
+    programmaSuggerimento();
     layout();
     renderAll(null, true);
     aggiornaHud();
@@ -514,6 +517,7 @@
 
     await risolviCascate(res);
     await fineTurno();
+    programmaSuggerimento();
 
     busy = false;
   }
@@ -648,6 +652,30 @@
     sfidaSerieEl.textContent = T('serie') + ' ' +
       (st.ultimo === giornoChiave() ? (st.giorni || 0) : 0) +
       ' · ' + T('livello') + ' ' + livelloDellaSfida();
+  }
+
+  /* il suggerimento: se resti fermo sei secondi, il gioco ti mostra una
+   * mossa buona. Non gioca al posto tuo, indica solo. */
+  function pulisciSuggerimento() {
+    suggerite.forEach(function (el) { el.classList.remove('is-hint'); });
+    suggerite = [];
+  }
+
+  function programmaSuggerimento() {
+    clearTimeout(attesaMossa);
+    pulisciSuggerimento();
+    attesaMossa = setTimeout(function () {
+      if (busy || !livello || schermata !== 'gioco' || overlay.hidden === false) { return; }
+      var mossa = E.findMove(board);
+      if (!mossa) { return; }
+      suggerite = mossa.map(function (p) {
+        var t = board[p[0]][p[1]];
+        var el = t && elements.get(t.id);
+        if (el) { el.classList.add('is-hint'); }
+        return el;
+      }).filter(Boolean);
+      setTimeout(pulisciSuggerimento, 2400);
+    }, 6000);
   }
 
   function vibra(quanto) {
@@ -1193,6 +1221,8 @@
       asse: null, vicino: null
     };
     S.presa();
+    pulisciSuggerimento();
+    clearTimeout(attesaMossa);
     try { boardEl.setPointerCapture(ev.pointerId); } catch (e) {}
   });
 

@@ -272,6 +272,23 @@
     return false;
   }
 
+  /* La prima mossa che vale, per il suggerimento quando uno resta fermo. */
+  function findMove(board) {
+    var rows = board.length;
+    var cols = board[0].length;
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < cols; c++) {
+        if (c + 1 < cols && trySwap(board, r, c, r, c + 1)) {
+          return [[r, c], [r, c + 1]];
+        }
+        if (r + 1 < rows && trySwap(board, r, c, r + 1, c)) {
+          return [[r, c], [r + 1, c]];
+        }
+      }
+    }
+    return null;
+  }
+
   // Rimescola le facce finché non ci sono match e c'è almeno una mossa.
   function reshuffle(board, rng) {
     rng = rng || Math.random;
@@ -364,6 +381,7 @@
     apply: apply,
     collapse: collapse,
     hasMoves: hasMoves,
+    findMove: findMove,
     trySwap: trySwap,
     reshuffle: reshuffle,
     createBoard: createBoard,
